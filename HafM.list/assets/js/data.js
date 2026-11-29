@@ -225,7 +225,7 @@ const BRANCHES = [
   {
     "no": 11,
     "code": "B84",
-    "name": "Mid Mountain",
+    "name": "Prince Sultan",
     "manager": "Abdullah Alshehri",
     "regionEn": "Asir",
     "regionAr": "عسير",
