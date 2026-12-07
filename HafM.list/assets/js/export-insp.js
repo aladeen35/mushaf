@@ -7,7 +7,7 @@
 const JSZIP_URL = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
 function loadJSZip() {
   if (window.JSZip) return Promise.resolve();
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = JSZIP_URL; s.onload = res; s.onerror = () => rej(new Error('jszip')); document.head.appendChild(s); });
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = JSZIP_URL; s.integrity = 'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG'; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = () => rej(new Error('jszip')); document.head.appendChild(s); });
 }
 const xesc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const xlSerial = iso => Math.round((parseDate(iso) - Date.UTC(1899, 11, 30)) / 86400000);
@@ -29,7 +29,8 @@ async function templateZip(name) {
 }
 /* findings in report order: Critical → Major → Minor → Other (stable) */
 const SEV_RANK = {Critical: 0, Major: 1, Minor: 2, Other: 3};
-const findingSev = (list, f) => (list.scope === 'warehouse' ? (f.sev || (classOf(f.c) || {}).sev || 'Major') : ((classOf(f.c) || {}).sev || f.sev || 'Other'));
+/* only the four known severities ever reach the page or the file */
+const findingSev = (list, f) => { const v = list.scope === 'warehouse' ? (f.sev || (classOf(f.c) || {}).sev || 'Major') : ((classOf(f.c) || {}).sev || 'Other'); return SEV_ORDER.includes(v) ? v : 'Other'; };
 const sortedFindings = (list, fs) => (fs || []).map((f, i) => ({f, i})).sort((a, b) => (SEV_RANK[findingSev(list, a.f)] - SEV_RANK[findingSev(list, b.f)]) || a.i - b.i).map(x => x.f);
 const findingText = f => String(f.t || '').trim() + (f.rep && !/\(repeated\)/i.test(f.t || '') ? '  (Repeated)' : '');
 /* photos → {name, bytes, cx, cy} placed side by side inside a box (EMU) */

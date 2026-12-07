@@ -6,7 +6,7 @@
 function loadExcelJS() {
   if (window.ExcelJS) return Promise.resolve();
   return new Promise((res, rej) => {
-    const s = document.createElement('script'); s.src = CFG.EXCELJS_URL; s.onload = res; s.onerror = () => rej(new Error('ExcelJS')); document.head.appendChild(s);
+    const s = document.createElement('script'); s.src = CFG.EXCELJS_URL; if (CFG.EXCELJS_SRI) { s.integrity = CFG.EXCELJS_SRI; s.crossOrigin = 'anonymous'; } s.onload = res; s.onerror = () => rej(new Error('ExcelJS')); document.head.appendChild(s);
   });
 }
 const XL = {
