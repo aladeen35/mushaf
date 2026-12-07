@@ -135,3 +135,26 @@
 - Checkpoints = the review file's Critical / Major / Minor classes (+ Other: maintenance, IT, warehouse, HR) — `assets/js/inspect-data.js` holds the exact strings of the template's lookup, so the Severity VLOOKUP and colours work.
 - Page `inspect.html`; findings are saved in the entry's `statuses` as `{hdr, f:[…]}`. Photos are compressed on the phone (≤1280 px JPEG), kept in IndexedDB, and uploaded with `hafm_put_photo` before the entry (read back with `hafm_get_photos`). SQL: `supabase/hafm_inspections.sql`.
 - Excel is built in the browser with JSZip on the template XML (`assets/js/export-insp.js`): one file per visit, or a ZIP of the whole week from Reports.
+
+## Hardening & look (Dec 2026)
+**Server** (`supabase/hafm_hardening.sql`, applied):
+- PIN lockout grows after 5 wrong tries: 1 min → 2 → 4 … up to 24 h. The count resets only on a correct PIN.
+- Size caps:
+  - entry statuses ≤ 400 KB (`hafm:too_big`)
+  - list ≤ 200 KB
+  - week_start between 2025-01-01 and today + 7
+- Photos: at most 400 per person per day (`hafm:too_many`).
+- `hafm_check_email` / `hafm_check_pin` can no longer be called directly, only from inside other functions.
+
+**Client:**
+- Every page has a strict CSP meta. Scripts come only from self + cdn.jsdelivr.net; network calls go only to the Supabase project, the CDN and Google Fonts; `object-src 'none'`, `base-uri 'self'`. Every page also sends `strict-origin-when-cross-origin` as its referrer policy.
+- ExcelJS and JSZip load with SRI hashes (`CFG.EXCELJS_SRI`, export-insp.js). If you change a library version, change its hash too.
+- `api()` uses timeouts: 25 s, or 60 s for photos. Clear messages for locked / too_big / too_many / bad_photo.
+- Icon, tone and option values coming from the database pass through whitelists before they reach the HTML.
+- A global catcher for unexpected errors shows a short toast instead of a blank page.
+
+**Look** (`assets/css/glass.css`, loaded after app.css on every page):
+- Frosted cards over a soft teal/havan background, layered shadows and glossy highlights.
+- A floating glass bottom nav and glossy buttons.
+- Opaque fallbacks when blur isn't supported or reduced transparency is on; reduced motion is respected.
+- Service worker: `hafm-list-v13`.

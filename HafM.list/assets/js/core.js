@@ -166,12 +166,12 @@ const SURVEY_STATUSES = ['✅', '❌', 'N/A'];
 /* survey answer options: each {v: value saved, ar, en: names, tone: ok | bad | fixed | nc | na} — editable per list by admins */
 const DEFAULT_SURVEY_OPTIONS = [{v: '✅', ar: 'نعم', en: 'Yes', tone: 'ok'}, {v: '❌', ar: 'لا', en: 'No', tone: 'bad'}, {v: 'N/A', ar: 'لا ينطبق', en: 'N/A', tone: 'na'}];
 const TONES = ['ok', 'bad', 'fixed', 'nc', 'na'];
-const surveyOptions = list => (list && list.options && list.options.length ? list.options : DEFAULT_SURVEY_OPTIONS);
+const surveyOptions = list => (list && list.options && list.options.length ? list.options.map(o => (TONES.includes(o.tone) ? o : Object.assign({}, o, {tone: 'nc'}))) : DEFAULT_SURVEY_OPTIONS);
 const statusesFor = list => (list.kind === 'survey' ? surveyOptions(list).map(o => o.v) : BEVERAGE_STATUSES);
 const optName = o => (lang === 'ar' ? (o.ar || o.en) : (o.en || o.ar)) || o.v;
 const optText = o => { const n = optName(o); return n === o.v ? o.v : `${o.v} ${n}`; };
 let OPT = {};
-function refreshOptions() { OPT = {}; ((typeof state !== 'undefined' && state && state.checklists) || []).forEach(l => { if (l.kind === 'survey' && l.options) l.options.forEach(o => { if (!(o.v in OPT)) OPT[o.v] = o; }); }); }
+function refreshOptions() { OPT = {}; ((typeof state !== 'undefined' && state && state.checklists) || []).forEach(l => { if (l.kind === 'survey' && l.options) l.options.forEach(o => { if (!(o.v in OPT) && TONES.includes(o.tone)) OPT[o.v] = o; }); }); }
 /* names for a survey list's meanings (e.g. ok → "✅ متصل") */
 function toneLabels(list) {
   const m = {}; surveyOptions(list).forEach(o => { (m[o.tone] = m[o.tone] || []).push(optText(o)); });
@@ -412,8 +412,13 @@ class ApiError extends Error { constructor(code, msg) { super(msg || code); this
 async function api(fn, body) {
   let res;
   try {
-    res = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/${fn}`, {method: 'POST', keepalive: fn === 'hafm_logout',
-      headers: {'apikey': CFG.SUPABASE_KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    /* a slow or dead connection must not freeze the page: photos get 60 s, everything else 25 s */
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), fn === 'hafm_put_photo' || fn === 'hafm_get_photos' ? 60000 : 25000) : null;
+    try {
+      res = await fetch(`${CFG.SUPABASE_URL}/rest/v1/rpc/${fn}`, {method: 'POST', keepalive: fn === 'hafm_logout', signal: ctl ? ctl.signal : undefined,
+        headers: {'apikey': CFG.SUPABASE_KEY, 'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    } finally { if (timer) clearTimeout(timer); }
   } catch (e) { throw new ApiError('network', e.message); }
   const txt = await res.text(); let data = null; try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
   if (!res.ok) {
@@ -443,7 +448,13 @@ function apiErrorText(err) {
   if (c === 'email_domain') return L('الدخول بإيميل العمل فقط (@halfm.sa).', 'Work e-mail only (@halfm.sa).');
   if (c === 'forbidden') return L('ليست لديك صلاحية لهذا الإجراء.', 'You do not have permission for this.');
   if (c === 'session_expired') return L('انتهت الجلسة — أدخل رمزك من جديد.', 'Session expired — enter your PIN again.');
-  if (c === 'locked') { const s = String(err.message).split(':').pop(); return L(`محاولات كثيرة — انتظر ${s} ثانية.`, `Too many attempts — wait ${s}s.`); }
+  if (c === 'locked') { const s = +String(err.message).split(':').pop() || 60;
+    const w = s < 90 ? L(`${s} ثانية`, `${s} s`) : s < 5400 ? L(`${Math.ceil(s / 60)} دقيقة`, `${Math.ceil(s / 60)} min`) : L(`${Math.ceil(s / 3600)} ساعة`, `${Math.ceil(s / 3600)} h`);
+    return L(`محاولات خاطئة كثيرة — حاول بعد ${w}، أو استخدم «نسيت الرمز».`, `Too many wrong PINs — try again in ${w}, or use “Forgot PIN”.`); }
+  if (c === 'too_big') return L('البيانات كبيرة جداً — قلّل النص أو قسّم الملاحظات.', 'Too much data — shorten the text or split the findings.');
+  if (c === 'bad_photo') return L('تعذّر رفع صورة — التقطها من جديد.', 'A photo could not be uploaded — take it again.');
+  if (c === 'too_many') return L('وصلت للحد اليومي للصور — تواصل مع المشرف.', 'Daily photo limit reached — contact the admin.');
+  if (c === 'week_start') return L('تاريخ الأسبوع غير صالح.', 'Invalid week date.');
   if (c === 'has_entries') return L('لا يمكن حذف قائمة لها إدخالات — استخدم الأرشفة.', 'A list with entries cannot be deleted — archive it.');
   if (c === 'wrong_pin') return L('الرمز غير صحيح.', 'Wrong PIN.');
   return L('تعذّر الاتصال بالخادم — حاول مجدداً.', 'Server error — please try again.');
@@ -638,8 +649,9 @@ const ICONS = {
 };
 const LIST_ICONS = ['coffee', 'cookie', 'clipboard', 'list', 'droplet', 'thermo', 'broom', 'box', 'shield', 'star', 'flag', 'grid'];
 function ic(name, cls) { return `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.list}</svg>`; }
-const listIcon = l => l.icon || (l.kind === 'survey' ? 'clipboard' : 'list');
-const listTone = l => (l.tone || (l.kind === 'survey' ? 'havan' : 'teal'));
+/* values that end up inside class names / markup are whitelisted (lists are edited by people) */
+const listIcon = l => (ICONS[l.icon] ? l.icon : (l.kind === 'survey' ? 'clipboard' : 'list'));
+const listTone = l => (['teal', 'havan', 'dark'].includes(l.tone) ? l.tone : (l.kind === 'survey' ? 'havan' : 'teal'));
 
 /* ---------- toasts / dialogs ---------- */
 function toast(msg, type) {
@@ -719,6 +731,16 @@ function ring(pct, size, label) {
   const r = 16, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
   return `<span class="ring" style="--s:${size || 56}px"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" class="ring-bg"/><circle cx="20" cy="20" r="${r}" class="ring-fg" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/></svg><b>${label != null ? label : Math.round(pct) + '%'}</b></span>`;
 }
+
+/* ---------- safety net: an unexpected error shows one calm message instead of a blank page ---------- */
+let _errShown = 0;
+function softError(e) {
+  console.error(e);
+  if (Date.now() - _errShown < 8000) return; _errShown = Date.now();
+  try { toast(L('حدث خطأ غير متوقع — بياناتك محفوظة. حدّث الصفحة إن استمر.', 'Something went wrong — your data is safe. Refresh if it continues.'), 'error'); } catch (x) {}
+}
+window.addEventListener('error', e => { if (e && e.filename && !e.filename.startsWith(location.origin)) return; softError(e.error || e.message); });
+window.addEventListener('unhandledrejection', e => softError(e.reason));
 
 /* ---------- PWA service worker ---------- */
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

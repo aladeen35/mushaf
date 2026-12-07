@@ -30,5 +30,6 @@ window.HAFM_CONFIG = {
      Leave SUPABASE_URL empty to run the app on this device only (localStorage). */
   SUPABASE_URL: 'https://vptpkjlxgrwzajrcyxfn.supabase.co',
   SUPABASE_KEY: 'sb_publishable_NBuP5FEB426TS4OlKRWycw_RnLi52X4',
-  EXCELJS_URL: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
+  EXCELJS_URL: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+  EXCELJS_SRI: 'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'
 };
