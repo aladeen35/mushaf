@@ -165,6 +165,33 @@ async function exportGeneric(list, rep, into, sheetName) {
   const safe = String(list.name || 'List').replace(/[^\w-]+/g, '_').replace(/^_|_$/g, '') || 'List';
   if (!into) await downloadWorkbook(wb, `${safe}_W${weekInfo(rep.weekStart).no}_${rep.weekStart}.xlsx`);
 }
+/* photo inspections in the all-lists workbook: one row per finding (the photos are in the per-visit files) */
+async function exportFindings(list, rep, wb, sheetName) {
+  const ws = wb.addWorksheet(sheetName);
+  const head = ['SN', 'Date', list.scope === 'warehouse' ? 'Warehouse' : 'Outlet', 'Code', 'City', 'Auditor', 'Non conformity', 'Action plan', 'Responsible', 'Issue Classification', 'Severity', 'Deadline', 'Repeated', 'Photos'];
+  ws.columns = [6, 12, 26, 9, 14, 20, 60, 40, 16, 34, 11, 12, 10, 8].map(width => ({width}));
+  ws.mergeCells(1, 1, 1, head.length);
+  const c1 = ws.getCell('A1'); c1.value = `${(list.name || '').toUpperCase()} – WEEK ${weekInfo(rep.weekStart).no} (${rep.weekStart} → ${fmtDate(addDays(parseDate(rep.weekStart), 6))})`;
+  c1.font = XL.font({size: 14, bold: true, color: {argb: 'FFFFFFFF'}}); c1.fill = XL.fill(XL.navy); c1.alignment = {horizontal: 'center', vertical: 'middle'}; ws.getRow(1).height = 28;
+  head.forEach((h, i) => { const c = ws.getCell(3, i + 1); c.value = h; c.font = XL.font({bold: true, color: {argb: 'FFFFFFFF'}}); c.fill = XL.fill(XL.navy); c.border = XL.border; c.alignment = {horizontal: 'center', vertical: 'middle', wrapText: true}; });
+  const SEVC = {Critical: 'FFFF0000', Major: 'FFFFFF00', Minor: 'FF0070C0', Other: 'FFBFBFBF'};
+  let r = 4, sn = 1;
+  Object.entries(rep.checks).map(([no, c]) => ({b: locByNo(list, no), c})).filter(x => x.b).forEach(({b, c}) => {
+    const hdr = (c.s && c.s.hdr) || {};
+    sortedFindings(list, findingsOf(c)).forEach(f => {
+      const sev = findingSev(list, f);
+      const row = [sn++, hdr.date ? parseDate(hdr.date) : null, b.name, b.code || '', b.cityEn || '', c.auditor || '', findingText(f), f.a || '', f.d || '', (f.c || '').trim(), sev,
+        f.dl ? parseDate(f.dl) : null, f.rep ? 'Yes' : '', (f.ph || []).length + (f.cph || []).length];
+      row.forEach((v, j) => { const cell = ws.getCell(r, j + 1); cell.value = v; cell.border = XL.border; cell.font = XL.font(); cell.alignment = {vertical: 'middle', wrapText: j === 6 || j === 7 || j === 9, horizontal: [0, 1, 3, 10, 11, 12, 13].includes(j) ? 'center' : undefined};
+        if (v instanceof Date) cell.numFmt = 'd-mmm-yy'; });
+      const sc = ws.getCell(r, 11); sc.fill = XL.fill(SEVC[sev] || SEVC.Other); sc.font = XL.font({bold: true, color: {argb: sev === 'Critical' || sev === 'Minor' ? 'FFFFFFFF' : 'FF000000'}});
+      r++;
+    });
+  });
+  if (r === 4) ws.getCell(4, 1).value = 'No findings this week';
+  ws.views = [{state: 'frozen', ySplit: 3}];
+  ws.autoFilter = {from: {row: 3, column: 1}, to: {row: Math.max(r - 1, 3), column: head.length}};
+}
 async function exportReport(list, rep) {
   if (list.slug === 'beverage') return exportBeverage(list, rep);
   return exportGeneric(list, rep);
@@ -184,7 +211,9 @@ async function exportAll(weekStart) {
   const empty = l => ({checklistId: l.id, weekStart, weekEnd: fmtDate(addDays(parseDate(weekStart), 6)), date: weekStart, checks: {}});
   for (const l of lists) {
     const rep = state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart && !r.seed) || state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart) || empty(l);
-    if (l.slug === 'beverage') await exportBeverage(l, rep, wb); else await exportGeneric(l, rep, wb, sheetFor(l));
+    if (l.slug === 'beverage') await exportBeverage(l, rep, wb);
+    else if (isAudit(l)) { if (typeof exportFindings === 'function' && typeof findingSev === 'function') await exportFindings(l, rep, wb, sheetFor(l)); }
+    else await exportGeneric(l, rep, wb, sheetFor(l));
   }
   // auditors summary
   const ws = wb.addWorksheet('Auditors');
@@ -193,14 +222,14 @@ async function exportAll(weekStart) {
   const c1 = ws.getCell('A1'); c1.value = `AUDITORS – WEEK ${weekInfo(weekStart).no} (${weekStart} → ${fmtDate(addDays(parseDate(weekStart), 6))})`;
   c1.font = XL.font({size: 14, bold: true, color: {argb: 'FFFFFFFF'}}); c1.fill = XL.fill(XL.navy); c1.alignment = {horizontal: 'center', vertical: 'middle'};
   ws.getRow(1).height = 28;
-  const head = ['Auditor', 'E-mail', ...lists.map(l => l.name || l.nameAr), 'Total', 'Not fixed / ❌'];
+  const head = ['Auditor', 'E-mail', ...lists.map(l => l.name || l.nameAr), 'Total', 'Not fixed / ❌ / findings'];
   head.forEach((h, i) => { const c = ws.getCell(3, i + 1); c.value = h; c.font = XL.font({bold: true, color: {argb: 'FFFFFFFF'}}); c.fill = XL.fill(XL.navy); c.border = XL.border; c.alignment = {horizontal: 'center', vertical: 'middle', wrapText: true}; });
   ws.getRow(3).height = 32;
   const by = {};
-  lists.forEach((l, li) => state.reports.filter(r => r.checklistId === l.id && r.weekStart === weekStart).forEach(r => Object.entries(r.checks).filter(([no]) => branchByNo(no)).map(([, c]) => c).forEach(c => {
+  lists.forEach((l, li) => state.reports.filter(r => r.checklistId === l.id && r.weekStart === weekStart).forEach(r => Object.entries(r.checks).filter(([no]) => locByNo(l, no)).map(([, c]) => c).forEach(c => {
     const key = c.email || c.auditor || 'Original file';
     const a = by[key] || (by[key] = {name: c.auditor || 'Original file', email: c.email || '', n: lists.map(() => 0), bad: 0});
-    a.n[li]++; if (Object.values(c.s || {}).some(v => statusKey(v) === 'bad')) a.bad++;
+    a.n[li]++; if (findingsOf(c).length || Object.values(c.s || {}).some(v => statusKey(v) === 'bad')) a.bad++;
   })));
   Object.values(by).sort((a, b) => b.n.reduce((x, y) => x + y, 0) - a.n.reduce((x, y) => x + y, 0)).forEach((a, i) => {
     const row = [a.name, a.email, ...a.n, a.n.reduce((x, y) => x + y, 0), a.bad];

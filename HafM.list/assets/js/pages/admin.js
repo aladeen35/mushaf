@@ -56,7 +56,7 @@ hafmBoot(function () {
       const rep = l.archived ? null : ensureCurrentWeek(l.id);
       return `<div class="item-row"><span class="lead ${listTone(l)}">${ic(listIcon(l))}</span>
         <div class="grow"><div class="title">${esc(listName(l))}</div>
-        <div class="sub">${l.kind === 'fixed' ? t('fixed') : t('survey')} · ${l.items.length} ${t('items')}${rep ? ` · ${doneCount(rep)}/${TOTAL_BRANCHES} ${t('submitted')}` : ''}${l.createdBy ? ' · ' + esc(l.createdBy) : ''}</div></div>
+        <div class="sub">${kindName(l)}${isAudit(l) ? '' : ` · ${l.items.length} ${t('items')}`}${rep ? ` · ${doneCount(rep)}/${totalOf(l)} ${t('submitted')}` : ''}${l.createdBy ? ' · ' + esc(l.createdBy) : ''}</div></div>
         <div class="row" style="gap:6px">
           ${l.archived ? `<button class="btn sm ghost" data-restore="${l.id}" type="button">${t('restore')}</button>`
             : canEdit(l) ? `<a class="btn sm ghost" href="admin.html?edit=${l.id}">${ic('edit')} ${t('edit')}</a>`
@@ -86,7 +86,55 @@ hafmBoot(function () {
   }
 
   /* ---------- editor ---------- */
+  /* photo inspections: name + (warehouse task) the warehouses; the checkpoints are the review file's classes */
+  function auditEditor(list) {
+    if (!admin) { location.replace('admin.html'); return; }
+    const d = JSON.parse(JSON.stringify(list)); const WH = d.scope === 'warehouse';
+    if (WH && !d.sites) d.sites = [];
+    const used = no => state.reports.some(r => r.checklistId === list.id && r.checks[no]);
+    function draw() {
+      $('#page').innerHTML = `
+        <h1 style="font-size:26px">${L('تعديل المهمة', 'Edit task')}</h1>
+        <div class="card">
+          <label class="lbl" for="nAr" style="margin-top:0">${L('الاسم (العربية)', 'Name (Arabic)')}</label><input class="input" id="nAr" value="${esc(d.nameAr)}" maxlength="70">
+          <label class="lbl" for="nEn">${L('الاسم (English)', 'Name (English)')}</label><input class="input ltr" id="nEn" value="${esc(d.name)}" maxlength="70">
+          <p class="hint">${L('نقاط الفحص هي تصنيفات ملف المراجعة (حرجة · كبرى · بسيطة) + «أخرى» للصيانة والتقنية والمستودع والموارد البشرية. ملف Excel ثابت على القالب الأصلي.', 'The checkpoints are the review file’s classes (Critical · Major · Minor) + “Other” for maintenance, IT, warehouse and HR. The Excel stays on the original template.')}</p>
+        </div>
+        ${WH ? `<div class="card">
+          <div class="row spread"><h3>${L('المستودعات', 'Warehouses')} (${d.sites.length})</h3><button class="btn sm ghost" id="addSite" type="button">${ic('plus')} ${L('مستودع', 'Warehouse')}</button></div>
+          <div class="stack" style="margin-top:10px">${d.sites.map((x, i) => `<div class="q-card" style="padding:12px">
+            <div class="row"><span class="badge">#${x.no}</span><div class="grow"></div>
+              <button class="icon-btn" data-sdel="${i}" type="button" aria-label="${t('delete')}" style="width:34px;height:34px;color:var(--bad)">${ic('trash')}</button></div>
+            <div class="row" style="margin-top:8px"><input class="input ltr" data-sen="${i}" value="${esc(x.name)}" maxlength="50" placeholder="Riyadh Warehouse">
+              <input class="input" data-sar="${i}" value="${esc(x.nameAr || '')}" maxlength="50" placeholder="مستودع الرياض"></div>
+            <div class="row" style="margin-top:8px"><input class="input ltr" data-sce="${i}" value="${esc(x.cityEn || '')}" maxlength="30" placeholder="City: Riyadh">
+              <input class="input" data-sca="${i}" value="${esc(x.cityAr || '')}" maxlength="30" placeholder="المدينة: الرياض"></div>
+          </div>`).join('')}</div>
+          <p class="hint">${L('الاسم بالإنجليزية يظهر في ملف Excel (خانة Warehouse واسم الملف).', 'The English name goes into the Excel (Warehouse cell and file name).')}</p>
+        </div>` : ''}
+        <p class="err" id="fErr"></p>
+        <div class="sticky-actions"><button class="btn primary" id="sv" type="button">${ic('check')} ${t('save')}</button><a class="btn ghost" href="admin.html">${t('cancel')}</a></div>`;
+      const sync = () => { d.nameAr = $('#nAr').value.trim(); d.name = $('#nEn').value.trim();
+        if (WH) d.sites.forEach((x, i) => { x.name = $(`[data-sen="${i}"]`).value.trim(); x.nameAr = $(`[data-sar="${i}"]`).value.trim(); x.cityEn = $(`[data-sce="${i}"]`).value.trim(); x.cityAr = $(`[data-sca="${i}"]`).value.trim(); }); };
+      if (WH) {
+        $('#addSite').addEventListener('click', () => { sync(); const no = Math.max(900, ...d.sites.map(x => +x.no)) + 1; if (no > 999) return; d.sites.push({no, name: '', nameAr: '', cityEn: '', cityAr: ''}); draw(); });
+        $$('[data-sdel]').forEach(b => b.addEventListener('click', async () => { sync(); const x = d.sites[+b.dataset.sdel];
+          if (used(x.no) && !(await dialog({title: L('حذف المستودع؟', 'Remove this warehouse?'), danger: true, okText: t('delete'), body: esc(L('لهذا المستودع زيارات محفوظة — ستختفي من التقارير.', 'This warehouse has saved visits — they will leave the reports.'))}))) return;
+          d.sites.splice(+b.dataset.sdel, 1); draw(); }));
+      }
+      $('#sv').addEventListener('click', async () => {
+        sync();
+        if (!d.name && !d.nameAr) { $('#fErr').textContent = L('اكتب الاسم.', 'Enter the name.'); return; }
+        if (WH && d.sites.some(x => !x.name)) { $('#fErr').textContent = L('اكتب اسم كل مستودع بالإنجليزية.', 'Enter each warehouse’s English name.'); return; }
+        try { await persist(Object.assign({}, list, {name: d.name || d.nameAr, nameAr: d.nameAr || d.name, sites: WH ? d.sites : undefined})); toast(t('saved')); go('admin.html'); }
+        catch (err) { fail(err); }
+      });
+    }
+    draw();
+  }
+
   function editor(list) {
+    if (list && isAudit(list)) { auditEditor(list); return; }
     const creating = !list;
     const d = creating ? {name: '', nameAr: '', kind: 'survey', icon: 'clipboard', tone: 'havan', items: [{id: '', label: '', labelAr: ''}]}
       : JSON.parse(JSON.stringify(list));
