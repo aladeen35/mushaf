@@ -6,8 +6,77 @@ hafmBoot(function () {
   if (!getList(listId)) listId = lists[0].id;
   let week = qs('week');
 
+  /* photo inspections: visits, findings by severity, one Excel per visit (original template) or all of them in a .zip */
+  function renderAudit(list) {
+    if (!list.archived) ensureCurrentWeek(list.id);
+    const reps = reportsOf(list.id);
+    if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
+    const rep = reps.find(r => r.weekStart === week);
+    history.replaceState({}, '', `reports.html?list=${list.id}&week=${week}`);
+    const WH = list.scope === 'warehouse', TOTAL = totalOf(list);
+    const visits = rep ? Object.entries(rep.checks).map(([no, c]) => ({b: locByNo(list, no), c})).filter(x => x.b) : [];
+    const sev = {Critical: 0, Major: 0, Minor: 0, Other: 0}, byClass = {}, auditors = {};
+    visits.forEach(v => { v.cnt = {Critical: 0, Major: 0, Minor: 0, Other: 0}; findingsOf(v.c).forEach(f => { const k = findingSev(list, f); sev[k]++; v.cnt[k]++; byClass[f.c] = (byClass[f.c] || 0) + 1; });
+      const a = v.c.auditor || '—'; auditors[a] = (auditors[a] || 0) + 1; });
+    visits.sort((x, y) => (y.cnt.Critical - x.cnt.Critical) || (y.cnt.Major - x.cnt.Major) || (findingsOf(y.c).length - findingsOf(x.c).length));
+    const nF = Object.values(sev).reduce((a, b) => a + b, 0);
+    const nm = b => (b.warehouse ? (lang === 'ar' ? b.nameAr || b.name : b.name) : bName(b));
+    const top = Object.entries(byClass).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const pending = locsOf(list).filter(b => !(rep && rep.checks[b.no]));
+    $('#page').innerHTML = `
+      <div class="seg no-print" id="listSeg">${lists.map(l => `<button type="button" data-id="${l.id}" class="${l.id === list.id ? 'on' : ''}">${esc(listName(l))}</button>`).join('')}</div>
+      <div class="card">
+        <div class="row spread wrap">
+          <div><span class="badge ${listTone(list) === 'havan' ? 'havan' : 'teal'}">${ic(listIcon(list))} ${kindName(list)}</span>
+            <h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2></div>
+          ${ring(TOTAL ? visits.length / TOTAL * 100 : 0, 72)}
+        </div>
+        <label class="lbl" for="weekSel">${t('week')}</label>
+        <select class="input" id="weekSel">${reps.map(r => `<option value="${r.weekStart}" ${r.weekStart === week ? 'selected' : ''}>${esc(weekLabel(r.weekStart))}${r.weekStart === currentWeekStart() ? ' · ' + t('thisWeek') : ''}</option>`).join('')}</select>
+        <div class="row wrap no-print" style="margin-top:14px">
+          <button class="btn primary" id="zipBtn" type="button" ${visits.length ? '' : 'disabled'}>${ic('download')} ${L('كل الزيارات (ملف ZIP)', 'All visits (ZIP)')}</button>
+          <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
+        </div>
+        <p class="hint">${WH ? L('كل زيارة = ملف Excel بنفس قالب «Riyadh warehouse inspection» مع الصور.', 'Each visit = one Excel in the “Riyadh warehouse inspection” template, with photos.')
+          : L('كل فرع = ملف Excel بنفس قالب «Quality inspection at NADWA» (الشعار، الألوان، التصنيف والخطورة، الصور) — تختلف الملاحظات فقط.', 'Each branch = one Excel in the “Quality inspection at NADWA” template (logo, colours, classification & severity, photos) — only the findings differ.')}</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>${visits.length}<small style="font-size:14px;color:var(--muted)">/${TOTAL}</small></b><span>${WH ? L('مستودعات زُرت', 'Warehouses visited') : L('فروع فُحصت', 'Branches inspected')}</span></div>
+        <div class="kpi havan"><b>${fmtNum(nF)}</b><span>${L('ملاحظات', 'Findings')}</span></div>
+        <div class="kpi red"><b>${fmtNum(sev.Critical)}</b><span>${L('حرجة', 'Critical')}</span></div>
+      </div>
+      <div class="sev-sum">${SEV_ORDER.map(k => `<div class="sev-box sev-${k}"><b>${sev[k]}</b><span>${esc(lang === 'ar' ? SEV_AR[k] : k)}</span></div>`).join('')}</div>
+
+      ${sectionHead(WH ? L('الزيارات', 'Visits') : L('الفروع المفحوصة', 'Inspected branches'), L('مرتبة حسب الخطورة', 'Sorted by severity'))}
+      <div class="rows">${visits.length ? visits.map(v => `<div class="item-row">
+          <span class="lead ${v.cnt.Critical ? '' : 'done'}" style="${v.cnt.Critical ? 'background:#ff0000;color:#fff' : ''}">${v.cnt.Critical ? ic('alert') : ic('check')}</span>
+          <a class="grow" href="inspect.html?list=${list.id}&branch=${v.b.no}${week !== currentWeekStart() ? '&week=' + week : ''}"><div class="title">${esc(nm(v.b))} <span class="small muted ltr">${esc(v.b.code || '')}</span></div>
+            <div class="sub">${SEV_ORDER.filter(k => v.cnt[k]).map(k => `<span class="sev sev-${k}" style="padding:1px 7px;font-size:11px">${v.cnt[k]}</span>`).join(' ')} ${esc(v.c.auditor || '')}${v.c.s && v.c.s.hdr && v.c.s.hdr.date ? ' · ' + D(v.c.s.hdr.date) : ''}</div></a>
+          <button class="icon-btn" data-x="${v.b.no}" type="button" aria-label="Excel" title="Excel" style="width:40px;height:40px">${ic('download')}</button></div>`).join('')
+        : `<div class="empty">${ic(listIcon(list))}<b>${L('لا زيارات في هذا الأسبوع', 'No visits this week')}</b></div>`}</div>
+
+      ${top.length ? sectionHead(L('أكثر التصنيفات تكراراً', 'Most frequent classes')) + `<div class="table-wrap"><table><thead><tr><th>${L('التصنيف', 'Class')}</th><th>${L('الخطورة', 'Severity')}</th><th class="num">${L('العدد', 'Count')}</th></tr></thead><tbody>
+        ${top.map(([x, n]) => { const c = classOf(x); return `<tr><td>${esc(c ? className(c) : x)}</td><td><span class="sev sev-${c ? c.sev : 'Other'}">${esc(lang === 'ar' ? SEV_AR[c ? c.sev : 'Other'] : (c ? c.sev : 'Other'))}</span></td><td class="num">${n}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+
+      ${sectionHead(t('auditor'))}
+      <div class="rows">${Object.keys(auditors).length ? Object.entries(auditors).sort((a, b) => b[1] - a[1]).map(([a, n]) => `<div class="item-row"><span class="lead">${esc(initials(a))}</span><div class="grow"><div class="title">${esc(a)}</div></div><span class="badge teal">${n}</span></div>`).join('') : `<div class="empty">${ic('users')}<b>—</b></div>`}</div>
+
+      ${pending.length ? sectionHead(WH ? L('لم تُزر', 'Not visited') : L('فروع لم تُفحص', 'Branches not inspected'), `${pending.length}`) + `<div class="card flat small muted">${pending.map(b => `<a href="inspect.html?list=${list.id}&branch=${b.no}${week !== currentWeekStart() ? '&week=' + week : ''}" style="text-decoration:underline">${esc(nm(b))}</a>`).join(' · ')}</div>` : ''}`;
+
+    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; render(); }));
+    $('#weekSel').addEventListener('change', e => { week = e.target.value; render(); });
+    const busy = async (btn, fn) => { btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = L('جارٍ التجهيز…', 'Preparing…');
+      try { await fn(btn); } catch (err) { console.error(err); toast(L('تعذّر تجهيز الملف — تحقق من الاتصال.', 'Could not build the file — check your connection.'), 'error'); }
+      btn.disabled = false; btn.innerHTML = old; };
+    $$('[data-x]').forEach(x => x.addEventListener('click', e => busy(e.currentTarget, async () => { const no = x.dataset.x; toast(await downloadInspection(list, locByNo(list, no), rep.checks[no], rep.weekStart)); })));
+    $('#zipBtn').addEventListener('click', e => busy(e.currentTarget, async btn => { const n = await downloadInspectionWeek(list, rep, (i, k) => { btn.innerHTML = `${i}/${k}…`; }); toast(L(`تم تنزيل ${n} ملف`, `${n} file(s) downloaded`)); }));
+    $('#xlsAllBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await exportAll(week); toast(L('تم تنزيل ملف كل القوائم', 'All-lists Excel downloaded')); }));
+    const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+  }
+
   function render() {
     const list = getList(listId);
+    if (isAudit(list)) { renderAudit(list); return; }
     if (!list.archived) ensureCurrentWeek(list.id);
     const reps = reportsOf(list.id);
     if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;

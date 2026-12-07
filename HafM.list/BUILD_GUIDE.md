@@ -127,3 +127,11 @@
 - **لا صور/مرفقات** في الإدخال.
 - **المدن مستنتجة من أسماء الفروع** (انظر `data.js`) — راجعها قبل الاعتماد.
 - **12 مخالفة بعناوين فقط** — لا يُخترع لها شرح، ولا تدخل في بنك أسئلة الاختبار.
+
+
+## Photo inspections (kind `audit`) — lists 3 and 4
+- **3 · Warehouse Inspection (فحص المستودعات)** — warehouses only (list `sites`, numbers 901+; admins edit them in Manage lists). Excel = the original *Riyadh warehouse inspection* file (`assets/templates/warehouse-inspection.xlsx`).
+- **4 · Branch Quality Inspection (الفحص الشامل للفروع بالصور)** — every branch. Excel = the original *Quality inspection at NADWA* file (`assets/templates/branch-inspection.xlsx`): logo, title box, legend, hidden lookup sheet and charts kept; only the findings, photos, date/time, person in charge and period change.
+- Checkpoints = the review file's Critical / Major / Minor classes (+ Other: maintenance, IT, warehouse, HR) — `assets/js/inspect-data.js` holds the exact strings of the template's lookup, so the Severity VLOOKUP and colours work.
+- Page `inspect.html`; findings are saved in the entry's `statuses` as `{hdr, f:[…]}`. Photos are compressed on the phone (≤1280 px JPEG), kept in IndexedDB, and uploaded with `hafm_put_photo` before the entry (read back with `hafm_get_photos`). SQL: `supabase/hafm_inspections.sql`.
+- Excel is built in the browser with JSZip on the template XML (`assets/js/export-insp.js`): one file per visit, or a ZIP of the whole week from Reports.

@@ -11,17 +11,17 @@ hafmBoot(function () {
   let mine = 0, open = 0, subs = 0;
   reps.forEach(({rep}) => Object.values(rep.checks).forEach(c => {
     subs++; if (c.email === u.email) mine++;
-    if (Object.values(c.s || {}).some(s => statusKey(s) === 'bad')) open++;
+    if (findingsOf(c).length || Object.values(c.s || {}).some(s => statusKey(s) === 'bad')) open++;
   }));
 
   const listCard = ({l, rep}) => {
-    const done = doneCount(rep), pct = Math.round(done / TOTAL_BRANCHES * 100);
+    const total = totalOf(l), done = doneCount(rep), pct = total ? Math.round(done / total * 100) : 0;
     return `<a class="list-card tone-${listTone(l)}" href="list.html?id=${l.id}">
       <span class="go">${ic('arrow', 'arrow-ic')}</span>
       <span class="l-ic">${ic(listIcon(l))}</span>
       <h3>${esc(listName(l))}</h3>
-      <span class="meta">${l.kind === 'fixed' ? t('fixed') : t('survey')} · ${l.items.length} ${t('items')}</span>
-      <div class="foot"><span class="num">${done}<small>/${TOTAL_BRANCHES}</small></span><span class="badge ${pct === 100 ? 'ok' : 'teal'}">${pct}%</span></div>
+      <span class="meta">${kindName(l)}${isAudit(l) ? ' · ' + L('بالصور', 'with photos') : ` · ${l.items.length} ${t('items')}`}</span>
+      <div class="foot"><span class="num">${done}<small>/${total}</small></span><span class="badge ${pct === 100 ? 'ok' : 'teal'}">${pct}%</span></div>
       <div class="bar ${listTone(l) === 'havan' ? 'havan' : ''}"><i style="width:${pct}%"></i></div>
     </a>`;
   };
@@ -62,13 +62,13 @@ hafmBoot(function () {
     <div class="card" id="quiz"></div>
 
     ${recent.length ? sectionHead(L('آخر إدخالاتك', 'Your recent entries')) + `<div class="rows">${recent.slice(0, 5).map(x => {
-      const b = branchByNo(x.no); if (!b) return '';
-      const bad = Object.values(x.c.s || {}).filter(s => statusKey(s) === 'bad').length;
-      return `<a class="item-row" href="entry.html?list=${x.l.id}&branch=${b.no}${x.r.weekStart !== ws ? '&week=' + x.r.weekStart : ''}">
+      const b = locByNo(x.l, x.no); if (!b) return '';
+      const bad = isAudit(x.l) ? findingsOf(x.c).length : Object.values(x.c.s || {}).filter(s => statusKey(s) === 'bad').length;
+      return `<a class="item-row" href="${isAudit(x.l) ? 'inspect' : 'entry'}.html?list=${x.l.id}&branch=${b.no}${x.r.weekStart !== ws ? '&week=' + x.r.weekStart : ''}">
         <span class="lead ${listTone(x.l)}">${ic(listIcon(x.l))}</span>
-        <div class="grow"><div class="title">${esc(bName(b))} <span class="small muted">${esc(b.code)}</span></div>
+        <div class="grow"><div class="title">${esc(b.warehouse ? b.name : bName(b))} <span class="small muted">${esc(b.code)}</span></div>
         <div class="sub">${esc(listName(x.l))} · ${esc(timeAgo(x.c.at))}</div></div>
-        ${bad ? `<span class="badge red">${bad} ${t('notFixed')}</span>` : `<span class="badge ok">${ic('check')}</span>`}</a>`;
+        ${bad ? `<span class="badge red">${bad} ${isAudit(x.l) ? L('ملاحظة', 'findings') : t('notFixed')}</span>` : `<span class="badge ok">${ic('check')}</span>`}</a>`;
     }).join('')}</div>` : ''}
 
     <div class="foot-note"><img src="assets/img/logo.svg" alt="">${t('appFull')} · HafM.list</div>`;

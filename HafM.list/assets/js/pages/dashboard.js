@@ -2,7 +2,7 @@
    week table, item × week heat table, region × week coverage, branches with recurring problems. */
 hafmBoot(function () {
   renderShell({active: 'reports', back: 'reports.html', title: L('لوحة المقارنة', 'Comparison dashboard'), sub: L('مقارنة الأسابيع', 'Week-by-week comparison')});
-  const lists = state.checklists.filter(l => !l.archived || reportsOf(l.id).length);
+  const lists = state.checklists.filter(l => !isAudit(l) && (!l.archived || reportsOf(l.id).length));
   let listId = +qs('list') || (lists[0] && lists[0].id);
   if (!getList(listId)) listId = lists[0] && lists[0].id;
   let n = qs('n') != null ? +qs('n') : 4;

@@ -207,7 +207,10 @@ function defaultChecklists() {
      items:[
        {id:'staff-knowledge', label:'Staff knowledge — Hot Cookies SOPs & specifications', labelAr:'معرفة الموظفين — إجراءات ومواصفات Hot Cookies'},
        {id:'parchment-paper', label:'Small parchment paper usage', labelAr:'استخدام ورق الزبدة الصغير'},
-       {id:'turbo-chef-280', label:'Turbo Chef temperature at 280 °C', labelAr:'حرارة توربو شيف 280°'}]}
+       {id:'turbo-chef-280', label:'Turbo Chef temperature at 280 °C', labelAr:'حرارة توربو شيف 280°'}]},
+    {id:3, name:'Warehouse Inspection', nameAr:'فحص المستودعات', kind:'audit', scope:'warehouse', slug:'warehouse', icon:'box', tone:'havan', locked:true, items:[],
+     sites:[{no:901, name:'Riyadh Warehouse', nameAr:'مستودع الرياض', cityEn:'Riyadh', cityAr:'الرياض'}]},
+    {id:4, name:'Branch Quality Inspection', nameAr:'الفحص الشامل للفروع بالصور', kind:'audit', scope:'branches', slug:'branch-inspection', icon:'shield', tone:'teal', locked:true, items:[]}
   ];
 }
 function seedBeverageReport(list) {
@@ -309,8 +312,16 @@ function ensureCurrentWeek(listId) {
   }
   return r;
 }
+/* photo inspections (kind 'audit'): findings with photos instead of item statuses. Locations: the branches, or the list's own warehouses (no 901+) */
+const isAudit = l => !!l && l.kind === 'audit';
+const siteToLoc = x => Object.assign({code: '', manager: '', regionEn: '', regionAr: '', cityEn: 'Riyadh', cityAr: 'الرياض', aliasAr: x.nameAr || '', checks: {}, remarks: null}, x, {no: +x.no, warehouse: true});
+const locsOf = l => (l && l.scope === 'warehouse' ? (l.sites || []).map(siteToLoc) : BRANCHES);
+const locByNo = (l, no) => locsOf(l).find(b => b.no === +no);
+const totalOf = l => locsOf(l).length;
+const findingsOf = c => (c && c.s && Array.isArray(c.s.f) ? c.s.f : []);
+const kindName = l => (isAudit(l) ? (l.scope === 'warehouse' ? L('فحص مستودع', 'Warehouse check') : L('فحص بالصور', 'Photo inspection')) : l.kind === 'fixed' ? t('fixed') : t('survey'));
 const reportsOf = listId => state.reports.filter(r => r.checklistId === listId).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
-const doneCount = rep => Object.keys(rep.checks).filter(no => branchByNo(no)).length; // deleted branches do not count
+const doneCount = rep => { const l = getList(rep.checklistId); return Object.keys(rep.checks).filter(no => (l ? locByNo(l, no) : branchByNo(no))).length; }; // deleted branches do not count
 function cities() {
   const m = new Map();
   BRANCHES.forEach(b => { if (!m.has(b.cityEn)) m.set(b.cityEn, {en: b.cityEn, ar: b.cityAr, count: 0}); m.get(b.cityEn).count++; });
@@ -450,6 +461,59 @@ function reportFor(listId, ws, create) {
   return r;
 }
 const outboxKey = x => `${x.l}|${x.w}|${x.b}`;
+/* ---------- photos: kept in IndexedDB on the device, sent to the shared database (hafm_put_photo) before the entry ---------- */
+let _idb = null;
+function photoDB() {
+  if (_idb) return _idb;
+  _idb = new Promise((res, rej) => { const r = indexedDB.open('hafm-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p', {keyPath: 'id'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  return _idb;
+}
+async function idbPhoto(mode, val) {
+  const db = await photoDB();
+  return new Promise((res, rej) => { const tx = db.transaction('p', mode === 'get' ? 'readonly' : 'readwrite'); const st = tx.objectStore('p');
+    const r = mode === 'get' ? st.get(val) : st.put(val); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+/* resize a picked/taken photo to ≤1280 px JPEG; stored locally and queued for upload */
+function compressPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = async () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      const rec = {id: newId(), data: cv.toDataURL('image/jpeg', 0.72), w, h, at: Date.now()};
+      try { await idbPhoto('put', rec); } catch (e) { rej(e); return; }
+      state.photoOutbox = (state.photoOutbox || []).concat(rec.id); save();
+      res({id: rec.id, w, h});
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
+    img.src = url;
+  });
+}
+const _photoMem = {};
+async function getPhoto(id) {
+  if (_photoMem[id]) return _photoMem[id];
+  let rec = null; try { rec = await idbPhoto('get', id); } catch (e) {}
+  if (!rec && REMOTE && getSession()) {
+    const res = await api('hafm_get_photos', {p_token: getSession().token, p_ids: [id]});
+    if (res && res[0]) { rec = {id, data: res[0].data, w: res[0].w, h: res[0].h}; try { await idbPhoto('put', rec); } catch (e) {} }
+  }
+  if (rec) _photoMem[id] = rec;
+  return rec;
+}
+async function flushPhotos() {
+  const s = getSession(); if (!REMOTE || !s || !(state.photoOutbox || []).length) return 0;
+  let n = 0;
+  for (const id of state.photoOutbox.slice()) {
+    let rec = null; try { rec = await idbPhoto('get', id); } catch (e) {}
+    try { if (rec) await api('hafm_put_photo', {p_token: s.token, p_id: id, p_data: rec.data, p_w: rec.w, p_h: rec.h}); }
+    catch (err) { if (err.code === 'network' || err.code === 'session_expired') throw err; toast(apiErrorText(err), 'error'); }
+    state.photoOutbox = state.photoOutbox.filter(x => x !== id); save(); n++;
+  }
+  return n;
+}
 async function syncPull() {
   const s = getSession(); if (!s) return;
   const res = await api('hafm_pull', {p_token: s.token, p_since: state.lastSync || null});
@@ -470,6 +534,7 @@ async function syncPull() {
 }
 async function flushOutbox() {
   const s = getSession(); if (!s || !state.outbox.length) return 0;
+  await flushPhotos(); // photos first, so an entry never points to a photo the team cannot open
   let sent = 0;
   for (const x of state.outbox.slice()) {
     if (x.email !== s.email) continue;
