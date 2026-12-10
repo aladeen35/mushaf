@@ -158,3 +158,20 @@
 - A floating glass bottom nav and glossy buttons.
 - Opaque fallbacks when blur isn't supported or reduced transparency is on; reduced motion is respected.
 - Service worker: `hafm-list-v13`.
+
+## Photo tools (assets/js/photo-tools.js)
+- **Camera + gallery:** two buttons on each finding.
+  - "Camera" uses `capture="environment"`, so the rear camera opens directly on the phone.
+  - "Gallery" allows several photos at once.
+- **Editor (`editPhoto`):** tap a photo inside the finding.
+  - Crop by dragging a box.
+  - Light drawing: pen, arrow or circle, 5 colours, thin line ≈ 0.4 % of the photo, with undo.
+  - Saving creates a new photo (`storePhotoData`) that goes into the upload queue. The original is not altered.
+- **Suggested replies:** shown under "Non conformity" according to the classification.
+  - Built-in texts come from `NC_SUGGEST` in inspect-data.js, keyed by review-file code, each with a matching action plan.
+  - Texts the team already used for the same classification are added first (green dot).
+  - Tapping one fills the description, and fills the action plan if it is empty.
+- **Viewer (`openViewer`):** full screen, swipe between photos, pinch / double-tap / mouse wheel to zoom, drag to pan.
+  - On the inspection page: tap any photo of a finding.
+  - In Reports: the photos button next to each visit opens its findings with their photos.
+- Service worker: `hafm-list-v14`.
