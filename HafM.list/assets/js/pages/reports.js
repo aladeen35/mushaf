@@ -52,6 +52,7 @@ hafmBoot(function () {
           <span class="lead ${v.cnt.Critical ? '' : 'done'}" style="${v.cnt.Critical ? 'background:#ff0000;color:#fff' : ''}">${v.cnt.Critical ? ic('alert') : ic('check')}</span>
           <a class="grow" href="inspect.html?list=${list.id}&branch=${v.b.no}${week !== currentWeekStart() ? '&week=' + week : ''}"><div class="title">${esc(nm(v.b))} <span class="small muted ltr">${esc(v.b.code || '')}</span></div>
             <div class="sub">${SEV_ORDER.filter(k => v.cnt[k]).map(k => `<span class="sev sev-${k}" style="padding:1px 7px;font-size:11px">${v.cnt[k]}</span>`).join(' ')} ${esc(v.c.auditor || '')}${v.c.s && v.c.s.hdr && v.c.s.hdr.date ? ' · ' + D(v.c.s.hdr.date) : ''}</div></a>
+          ${findingsOf(v.c).some(f => (f.ph || []).length || (f.cph || []).length) ? `<button class="icon-btn" data-g="${v.b.no}" type="button" aria-label="${L('الصور', 'Photos')}" title="${L('الصور', 'Photos')}" style="width:40px;height:40px">${ic('image')}</button>` : ''}
           <button class="icon-btn" data-x="${v.b.no}" type="button" aria-label="Excel" title="Excel" style="width:40px;height:40px">${ic('download')}</button></div>`).join('')
         : `<div class="empty">${ic(listIcon(list))}<b>${L('لا زيارات في هذا الأسبوع', 'No visits this week')}</b></div>`}</div>
 
@@ -69,9 +70,30 @@ hafmBoot(function () {
       try { await fn(btn); } catch (err) { console.error(err); toast(L('تعذّر تجهيز الملف — تحقق من الاتصال.', 'Could not build the file — check your connection.'), 'error'); }
       btn.disabled = false; btn.innerHTML = old; };
     $$('[data-x]').forEach(x => x.addEventListener('click', e => busy(e.currentTarget, async () => { const no = x.dataset.x; toast(await downloadInspection(list, locByNo(list, no), rep.checks[no], rep.weekStart)); })));
+    $$('[data-g]').forEach(x => x.addEventListener('click', () => gallery(list, locByNo(list, x.dataset.g), rep.checks[x.dataset.g])));
     $('#zipBtn').addEventListener('click', e => busy(e.currentTarget, async btn => { const n = await downloadInspectionWeek(list, rep, (i, k) => { btn.innerHTML = `${i}/${k}…`; }); toast(L(`تم تنزيل ${n} ملف`, `${n} file(s) downloaded`)); }));
     $('#xlsAllBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await exportAll(week); toast(L('تم تنزيل ملف كل القوائم', 'All-lists Excel downloaded')); }));
     const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+  }
+
+  /* a visit's findings with their photos: tap a photo to open it full screen (swipe + zoom) */
+  function gallery(list, b, c) {
+    const fs = sortedFindings(list, findingsOf(c)), all = [];
+    const strip = (arr, start) => arr.map((p, k) => `<span class="ph"><button type="button" class="ph-open" data-v="${start + k}" aria-label="${L('عرض الصورة', 'View photo')}"><img data-ph="${esc(p.id)}" alt=""></button></span>`).join('');
+    const body = fs.map(f => {
+      const ph = f.ph || [], cph = f.cph || [], s0 = all.length; all.push(...ph, ...cph); const sev = findingSev(list, f);
+      return `<div class="finding"><div class="row" style="gap:6px"><span class="sev sev-${sev}">${esc(lang === 'ar' ? SEV_AR[sev] : sev)}</span>${f.rep ? `<span class="badge red">${L('متكررة', 'Repeated')}</span>` : ''}</div>
+        <p class="f-text ltr">${esc(f.t || '')}</p><p class="small muted">${esc(className(classOf(f.c)) || f.c || '')}${f.a ? ' · ' + esc(f.a) : ''}</p>
+        ${ph.length ? `<div class="ph-strip">${strip(ph, s0)}</div>` : `<p class="small muted">${L('بدون صورة', 'No photo')}</p>`}
+        ${cph.length ? `<p class="small muted">${L('صور التصحيح', 'Correction photos')}</p><div class="ph-strip">${strip(cph, s0 + ph.length)}</div>` : ''}</div>`;
+    }).join('');
+    const nm = b.warehouse ? (lang === 'ar' ? b.nameAr || b.name : b.name) : bName(b);
+    sheet(`<div class="row spread"><h3>${esc(nm)}</h3><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
+      <p class="small muted">${esc(c.auditor || '')}${c.s && c.s.hdr && c.s.hdr.date ? ' · ' + esc(D(c.s.hdr.date)) : ''} · ${fs.length} ${L('ملاحظة', 'finding(s)')} · ${all.length} ${L('صورة', 'photo(s)')}</p>
+      <div class="stack" style="margin-top:10px">${body}</div>`, root => {
+      $$('[data-v]', root).forEach(x => x.addEventListener('click', () => openViewer(all, +x.dataset.v)));
+      (async () => { for (const el of $$('img[data-ph]', root)) { try { const r = await getPhoto(el.dataset.ph); if (r) el.src = r.data; else el.closest('.ph').classList.add('missing'); } catch (e) { el.closest('.ph').classList.add('missing'); } } })();
+    });
   }
 
   function render() {

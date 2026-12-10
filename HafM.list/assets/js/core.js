@@ -494,14 +494,19 @@ function compressPhoto(file) {
       const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      const rec = {id: newId(), data: cv.toDataURL('image/jpeg', 0.72), w, h, at: Date.now()};
-      try { await idbPhoto('put', rec); } catch (e) { rej(e); return; }
-      state.photoOutbox = (state.photoOutbox || []).concat(rec.id); save();
-      res({id: rec.id, w, h});
+      try { res(await storePhotoData(cv.toDataURL('image/jpeg', 0.72), w, h)); } catch (e) { rej(e); }
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('image')); };
     img.src = url;
   });
+}
+/* save a JPEG data URL as a new photo (device + upload queue) → {id, w, h} */
+async function storePhotoData(data, w, h) {
+  const rec = {id: newId(), data, w, h, at: Date.now()};
+  await idbPhoto('put', rec);
+  _photoMem[rec.id] = rec;
+  state.photoOutbox = (state.photoOutbox || []).concat(rec.id); save();
+  return {id: rec.id, w, h};
 }
 const _photoMem = {};
 async function getPhoto(id) {
@@ -597,6 +602,10 @@ const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map
 
 /* ---------- icons (line style, 24px grid, currentColor) ---------- */
 const ICONS = {
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  image:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  crop:'<path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>',
+  zoom:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M11 8v6M8 11h6"/>',
   cloud:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.5 4.3 4.3 0 0 0 7 18z"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
   chart:'<path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="13" width="3" height="5" rx="1"/>',
