@@ -1,5 +1,5 @@
 /* HafM.list service worker — offline app shell (cache-first for local files, network-first for pages). */
-const CACHE = 'hafm-list-v14';
+const CACHE = 'hafm-list-v15';
 const SHELL = ['./', 'index.html', 'home.html', 'list.html', 'entry.html', 'reports.html', 'branches.html', 'review.html', 'account.html', 'admin.html', 'dashboard.html', 'inspect.html',
   'assets/css/app.css', 'assets/css/auth.css', 'assets/css/glass.css', 'assets/js/config.js', 'assets/js/data.js', 'assets/js/branch-geo.js', 'assets/js/core.js', 'assets/js/learn.js', 'assets/js/export.js', 'assets/js/export-insp.js', 'assets/js/photo-tools.js', 'assets/js/inspect-data.js', 'assets/templates/branch-inspection.xlsx', 'assets/templates/warehouse-inspection.xlsx',
   'assets/js/pages/login.js', 'assets/js/pages/home.js', 'assets/js/pages/list.js', 'assets/js/pages/entry.js', 'assets/js/pages/reports.js',

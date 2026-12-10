@@ -5,6 +5,7 @@ hafmBoot(function () {
   let listId = +qs('list') || (lists[0] && lists[0].id);
   if (!getList(listId)) listId = lists[0].id;
   let week = qs('week');
+  const bf = {aud: '', item: '', bad: false, open: false}; // "by branch" filters
 
   /* photo inspections: visits, findings by severity, one Excel per visit (original template) or all of them in a .zip */
   function renderAudit(list) {
@@ -96,6 +97,48 @@ hafmBoot(function () {
     });
   }
 
+  /* "By branch": every inspected branch with its items' statuses; filter by auditor, by item (drink) and problems only.
+     A problem = "Not fixed" (bad) or "Not okay and fixed" (fixed) — anything that was found wrong. */
+  function byBranch(list, checks, lbl) {
+    const PROB = ['bad', 'fixed'];
+    const audOf = c => c.auditor || L('الملف الأصلي', 'Original file');
+    const auds = [...new Set(checks.map(([, c]) => audOf(c)))].sort();
+    if (bf.aud && !auds.includes(bf.aud)) bf.aud = '';
+    if (bf.item && !list.items.some(it => String(it.id) === bf.item)) bf.item = '';
+    $('#bbAud').innerHTML = `<option value="">${L('كل المدققين', 'All auditors')} (${auds.length})</option>` + auds.map(a => `<option value="${esc(a)}" ${a === bf.aud ? 'selected' : ''}>${esc(a)}</option>`).join('');
+    $('#bbItem').innerHTML = `<option value="">${L('كل البنود', 'All items')} (${list.items.length})</option>` + list.items.map(it => `<option value="${esc(String(it.id))}" ${String(it.id) === bf.item ? 'selected' : ''}>${esc(itemLabel(it))}</option>`).join('');
+    $('#bbBad').checked = bf.bad;
+    const draw = () => {
+      const items = bf.item ? list.items.filter(it => String(it.id) === bf.item) : list.items;
+      const rows = checks.filter(([, c]) => !bf.aud || audOf(c) === bf.aud).map(([no, c]) => {
+        const marks = items.map(it => ({it, k: statusKey(c.s[it.id]), v: c.s[it.id]})).filter(m => m.k);
+        const shown = bf.bad ? marks.filter(m => PROB.includes(m.k)) : marks;
+        return {b: branchByNo(no), no, c, shown, nBad: marks.filter(m => m.k === 'bad').length, nFix: marks.filter(m => m.k === 'fixed').length, nOk: marks.filter(m => m.k === 'ok').length};
+      }).filter(r => r.b && (bf.bad ? r.shown.length : (!bf.item || r.shown.length)))
+        .sort((x, y) => (y.nBad - x.nBad) || (y.nFix - x.nFix) || bName(x.b).localeCompare(bName(y.b)));
+      $('#bbCount').textContent = L(`${rows.length} فرع من ${checks.length} فرع مفحوص`, `${rows.length} of ${checks.length} inspected branch(es)`);
+      $('#bbOpen').innerHTML = bf.open ? `${ic('x')} ${L('طيّ الكل', 'Collapse all')}` : `${ic('list')} ${L('فتح الكل', 'Expand all')}`;
+      const one = bf.item && items.length === 1;
+      $('#bbList').innerHTML = rows.length ? rows.map(r => {
+        const head = `<div class="grow"><div class="title">${esc(bName(r.b))} <span class="small muted ltr">${esc(r.b.code || '')}</span></div>
+          <div class="sub">${esc(audOf(r.c))}${r.c.at ? ' · ' + esc(timeAgo(r.c.at)) : ''}${r.c.remarks ? ' — «' + esc(r.c.remarks) + '»' : ''}</div></div>`;
+        const badges = one ? (r.shown[0] ? `<span class="pill ${r.shown[0].k}">${esc(statusText(r.shown[0].v))}</span>` : '')
+          : `${r.nBad ? `<span class="pill bad">${r.nBad} ${esc(lbl.bad)}</span>` : ''}${r.nFix ? `<span class="pill fixed">${r.nFix} ${esc(lbl.fixed)}</span>` : ''}${!r.nBad && !r.nFix ? `<span class="pill ok">${esc(lbl.ok)}</span>` : ''}`;
+        const link = `entry.html?list=${list.id}&branch=${r.no}${week !== currentWeekStart() ? '&week=' + week : ''}`;
+        if (one) return `<a class="item-row" href="${link}">${head}<span class="row" style="gap:4px">${badges}</span></a>`;
+        return `<details class="card flat bb-row" ${bf.open ? 'open' : ''}><summary class="row spread" style="cursor:pointer;gap:10px">${head}<span class="bb-badges">${badges}</span></summary>
+          <div class="bb-items">${r.shown.length ? r.shown.map(m => `<div class="row spread bb-item"><span>${esc(itemLabel(m.it))}</span><span class="pill ${m.k}">${esc(statusText(m.v))}</span></div>`).join('')
+            : `<p class="small muted">${L('لا توجد بنود مطابقة', 'No matching items')}</p>`}
+            <a class="btn sm ghost" href="${link}" style="margin-top:8px">${ic('edit')} ${L('فتح الإدخال', 'Open entry')}</a></div></details>`;
+      }).join('') : `<div class="empty">${ic('search')}<b>${L('لا فروع مطابقة للفلاتر', 'No branches match the filters')}</b></div>`;
+    };
+    $('#bbAud').addEventListener('change', e => { bf.aud = e.target.value; draw(); });
+    $('#bbItem').addEventListener('change', e => { bf.item = e.target.value; draw(); });
+    $('#bbBad').addEventListener('change', e => { bf.bad = e.target.checked; draw(); });
+    $('#bbOpen').addEventListener('click', () => { bf.open = !bf.open; draw(); });
+    draw();
+  }
+
   function render() {
     const list = getList(listId);
     if (isAudit(list)) { renderAudit(list); return; }
@@ -155,6 +198,20 @@ hafmBoot(function () {
         <div class="legend">${keys.map(k => `<span><i class="${k}" style="background:var(--${k === 'ok' ? 'ok' : k === 'fixed' ? 'fx' : k === 'bad' ? 'bad' : k === 'nc' ? 'nc' : 'na'})"></i>${lbl[k]} <b>${cnt[k]}</b></span>`).join('')}</div>
       </div>
 
+      ${sectionHead(L('حسب الفرع', 'By branch'), L('الفروع التي فُحصت فقط', 'Inspected branches only'))}
+      <div class="card bb-filters no-print">
+        <div class="row" style="gap:8px">
+          <div class="grow"><label class="lbl" for="bbAud">${t('auditor')}</label><select class="input" id="bbAud"></select></div>
+          <div class="grow"><label class="lbl" for="bbItem">${L('البند / المشروب', 'Item / drink')}</label><select class="input" id="bbItem"></select></div>
+        </div>
+        <div class="row spread wrap" style="margin-top:10px;gap:8px">
+          <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="bbBad"> <span>${L('فقط البنود التي بها مشاكل', 'Only items with problems')}</span></label>
+          <button class="btn sm ghost" id="bbOpen" type="button"></button>
+        </div>
+      </div>
+      <p class="small muted" id="bbCount" style="margin:8px 4px"></p>
+      <div class="rows" id="bbList"></div>
+
       ${sectionHead(L('المشاكل غير المُصلحة', 'Open (not fixed) problems'), problems.length ? L(`${problems.length} فرع يحتاج متابعة`, `${problems.length} branch(es) need follow-up`) : '')}
       <div class="rows">${problems.length ? problems.map(p => `<a class="item-row" href="entry.html?list=${list.id}&branch=${p.b.no}${week !== currentWeekStart() ? '&week=' + week : ''}">
           <span class="lead" style="background:var(--bad-bg);color:var(--bad)">${ic('alert')}</span>
@@ -181,8 +238,9 @@ hafmBoot(function () {
       <div class="rows">${pendingByCity.map(x => `<details class="card flat"><summary class="row spread" style="cursor:pointer"><b>${esc(lang === 'ar' ? x.c.ar : x.c.en)}</b><span class="badge">${x.list.length}</span></summary>
         <div class="small muted" style="margin-top:8px">${x.list.map(b => `<a href="entry.html?list=${list.id}&branch=${b.no}${week !== currentWeekStart() ? '&week=' + week : ''}" style="text-decoration:underline">${esc(bName(b))}</a>`).join(' · ')}</div></details>`).join('') || `<div class="empty">${ic('check')}<b>${L('كل الفروع أُدخلت 🎉', 'All branches submitted 🎉')}</b></div>`}</div>`;
 
-    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; render(); }));
+    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; bf.item = ''; render(); }));
     $('#weekSel').addEventListener('change', e => { week = e.target.value; render(); });
+    byBranch(list, checks, lbl);
     $('#printBtn').addEventListener('click', () => window.print());
     $('#xlsAllBtn').addEventListener('click', async e => {
       const btn = e.currentTarget; btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = L('جارٍ التجهيز…', 'Preparing…');
