@@ -444,3 +444,13 @@ body.pt-open{overflow:hidden}
 .pt-colors button.on{outline:3px solid #fff;outline-offset:2px}
 .pt-apply{background:linear-gradient(180deg,#9ad4c2,#7cbfaa);color:#10241e;border-color:transparent}
 .pt-apply:disabled{opacity:.4}
+
+/* reports: by branch */
+.bb-row{padding:12px 14px}
+.bb-row summary{list-style:none}.bb-row summary::-webkit-details-marker{display:none}
+.bb-row[open] summary{border-bottom:1px solid var(--line);padding-bottom:10px}
+.bb-items{padding-top:8px}
+.bb-item{padding:7px 0;border-bottom:1px dashed var(--line);gap:10px;font-size:14px}
+.bb-item:last-of-type{border-bottom:0}
+.bb-item .pill{flex:none}
+.bb-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}.bb-badges .pill{white-space:nowrap}

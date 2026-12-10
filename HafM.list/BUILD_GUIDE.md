@@ -175,3 +175,15 @@
   - On the inspection page: tap any photo of a finding.
   - In Reports: the photos button next to each visit opens its findings with their photos.
 - Service worker: `hafm-list-v14`.
+
+## Reports: by branch (checklists)
+- **Placement:** under the status distribution. Only the branches inspected in the chosen week are listed.
+- **Filters:**
+  - Auditor.
+  - Item / drink. Choosing one item shows a single status per branch.
+  - "Only items with problems": Not fixed + Not okay and fixed.
+  - Expand / collapse all.
+- **Order:** branches with the most "Not fixed" come first.
+- **Each row:** opens to show its items, with a link to the entry.
+- The filters stay when changing the week, and the item filter resets when changing the list.
+- Service worker: `hafm-list-v15`.
