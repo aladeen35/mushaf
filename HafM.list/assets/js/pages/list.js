@@ -4,7 +4,8 @@ hafmBoot(function () {
   if (!list || list.archived) { location.replace('home.html'); return; }
   renderShell({active: 'home', back: 'home.html', title: listName(list), sub: kindName(list)});
   const AUD = isAudit(list), WH = list.scope === 'warehouse';
-  const page = AUD ? 'inspect.html' : 'entry.html';
+  const TR = isTraining(list);
+  const page = entryPage(list);
   const TOTAL = totalOf(list);
   const rep = ensureCurrentWeek(list.id);
   let city = qs('city');
@@ -12,12 +13,12 @@ hafmBoot(function () {
 
   function branchRow(b) {
     const c = rep.checks[b.no];
-    const bad = c ? (AUD ? findingsOf(c).length : Object.values(c.s || {}).filter(s => statusKey(s) === 'bad').length) : 0;
+    const bad = c ? entryIssues(list, c) : 0;
     return `<a class="item-row" href="${page}?list=${list.id}&branch=${b.no}">
       <span class="lead ${c ? 'done' : ''}">${c ? ic('check') : b.no}</span>
       <div class="grow"><div class="title">${esc(b.warehouse ? (lang === 'ar' ? b.nameAr || b.name : b.name) : bName(b))} <span class="small muted ltr">${esc(b.code)}</span></div>
       <div class="sub">${esc(b.warehouse ? cityName(b) : b.manager)}${c ? ' · ' + esc(c.auditor || L('الملف الأصلي', 'original file')) : ''}</div></div>
-      ${c && c.pending ? `<span class="badge pending">${ic('cloud')} ${L('بانتظار الإرسال', 'Not sent yet')}</span>` : c ? (bad ? `<span class="badge red">${bad} ${AUD ? L('ملاحظة', 'finding(s)') : ic('alert')}</span>` : `<span class="badge ok">${t('submitted')}</span>`) : `<span class="badge">${t('pending')}</span>`}
+      ${c && c.pending ? `<span class="badge pending">${ic('cloud')} ${L('بانتظار الإرسال', 'Not sent yet')}</span>` : c ? (bad ? `<span class="badge red">${bad} ${AUD ? L('ملاحظة', 'finding(s)') : TR ? L('فجوة', 'gap(s)') : ic('alert')}</span>` : `<span class="badge ok">${t('submitted')}</span>`) : `<span class="badge">${t('pending')}</span>`}
       <span class="trail">${ic('chevron', 'flip-ltr')}</span></a>`;
   }
 
@@ -31,12 +32,12 @@ hafmBoot(function () {
           <div class="row" style="gap:8px"><span class="badge ${listTone(list) === 'havan' ? 'havan' : 'teal'}">${ic(listIcon(list))} ${kindName(list)}</span>
           ${list.locked ? `<span class="badge">${ic('lock')} ${L('مدمجة', 'Built-in')}</span>` : ''}</div>
           <h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2>
-          <p class="small muted">${esc(weekLabel(rep.weekStart))} · ${done}/${TOTAL} ${t('submitted')} · ${AUD ? `${nF} ${L('ملاحظة', 'findings')}` : `${list.items.length} ${t('items')}`}</p>
+          <p class="small muted">${esc(weekLabel(rep.weekStart))} · ${done}/${TOTAL} ${t('submitted')} · ${AUD ? `${nF} ${L('ملاحظة', 'findings')}` : TR ? L('4 أقسام · 28 محورًا', '4 departments · 28 areas') : `${list.items.length} ${t('items')}`}</p>
         </div>
       </section>
       <div class="row wrap">
         <a class="btn sm ghost" href="reports.html?list=${list.id}">${ic('chart')} ${L('تقرير الأسبوع', 'Weekly report')}</a>
-        ${AUD ? `<a class="btn sm ghost" href="review.html">${ic('book')} ${L('التصنيفات: حرجة · كبرى · بسيطة', 'Classes: Critical · Major · Minor')}</a>` : `<button class="btn sm ghost" id="itemsBtn" type="button">${ic('list')} ${L('البنود', 'Items')} (${list.items.length})</button>`}
+        ${TR ? '' : AUD ? `<a class="btn sm ghost" href="review.html">${ic('book')} ${L('التصنيفات: حرجة · كبرى · بسيطة', 'Classes: Critical · Major · Minor')}</a>` : `<button class="btn sm ghost" id="itemsBtn" type="button">${ic('list')} ${L('البنود', 'Items')} (${list.items.length})</button>`}
         ${canEditLists() && (!list.locked || (WH && isAdmin())) ? `<a class="btn sm ghost" href="admin.html?edit=${list.id}">${ic('edit')} ${t('edit')}</a>` : ''}
       </div>
       ${WH ? '' : `<div class="steps" aria-label="steps">

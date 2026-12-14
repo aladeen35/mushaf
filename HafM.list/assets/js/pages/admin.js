@@ -56,7 +56,7 @@ hafmBoot(function () {
       const rep = l.archived ? null : ensureCurrentWeek(l.id);
       return `<div class="item-row"><span class="lead ${listTone(l)}">${ic(listIcon(l))}</span>
         <div class="grow"><div class="title">${esc(listName(l))}</div>
-        <div class="sub">${kindName(l)}${isAudit(l) ? '' : ` · ${l.items.length} ${t('items')}`}${rep ? ` · ${doneCount(rep)}/${totalOf(l)} ${t('submitted')}` : ''}${l.createdBy ? ' · ' + esc(l.createdBy) : ''}</div></div>
+        <div class="sub">${kindName(l)}${usesItems(l) ? ` · ${l.items.length} ${t('items')}` : ''}${rep ? ` · ${doneCount(rep)}/${totalOf(l)} ${t('submitted')}` : ''}${l.createdBy ? ' · ' + esc(l.createdBy) : ''}</div></div>
         <div class="row" style="gap:6px">
           ${l.archived ? `<button class="btn sm ghost" data-restore="${l.id}" type="button">${t('restore')}</button>`
             : canEdit(l) ? `<a class="btn sm ghost" href="admin.html?edit=${l.id}">${ic('edit')} ${t('edit')}</a>`
@@ -98,7 +98,7 @@ hafmBoot(function () {
         <div class="card">
           <label class="lbl" for="nAr" style="margin-top:0">${L('الاسم (العربية)', 'Name (Arabic)')}</label><input class="input" id="nAr" value="${esc(d.nameAr)}" maxlength="70">
           <label class="lbl" for="nEn">${L('الاسم (English)', 'Name (English)')}</label><input class="input ltr" id="nEn" value="${esc(d.name)}" maxlength="70">
-          <p class="hint">${L('نقاط الفحص هي تصنيفات ملف المراجعة (حرجة · كبرى · بسيطة) + «أخرى» للصيانة والتقنية والمستودع والموارد البشرية. ملف Excel ثابت على القالب الأصلي.', 'The checkpoints are the review file’s classes (Critical · Major · Minor) + “Other” for maintenance, IT, warehouse and HR. The Excel stays on the original template.')}</p>
+          <p class="hint">${isTraining(d) ? L('الأقسام والمحاور ثابتة من ملف Training Efficiency (عامل النظافة · الكاشير · الباريستا · مسؤول الفرع).', 'Departments and areas are fixed from the Training Efficiency file (Cleaner · Cashier · Barista · Store In-Charge).') : L('نقاط الفحص هي تصنيفات ملف المراجعة (حرجة · كبرى · بسيطة) + «أخرى» للصيانة والتقنية والمستودع والموارد البشرية. ملف Excel ثابت على القالب الأصلي.', 'The checkpoints are the review file’s classes (Critical · Major · Minor) + “Other” for maintenance, IT, warehouse and HR. The Excel stays on the original template.')}</p>
         </div>
         ${WH ? `<div class="card">
           <div class="row spread"><h3>${L('المستودعات', 'Warehouses')} (${d.sites.length})</h3><button class="btn sm ghost" id="addSite" type="button">${ic('plus')} ${L('مستودع', 'Warehouse')}</button></div>
@@ -134,7 +134,7 @@ hafmBoot(function () {
   }
 
   function editor(list) {
-    if (list && isAudit(list)) { auditEditor(list); return; }
+    if (list && (isAudit(list) || isTraining(list))) { auditEditor(list); return; }
     const creating = !list;
     const d = creating ? {name: '', nameAr: '', kind: 'survey', icon: 'clipboard', tone: 'havan', items: [{id: '', label: '', labelAr: ''}]}
       : JSON.parse(JSON.stringify(list));

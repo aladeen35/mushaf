@@ -1,6 +1,6 @@
 /* entry.html?list=N&branch=NO[&week=YYYY-MM-DD] — fill one branch for one checklist (separate page) */
 hafmBoot(function () {
-  if (isAudit(getList(qs('list')))) { location.replace('inspect.html' + location.search); return; }
+  { const l0 = getList(qs('list')); if (isAudit(l0) || isTraining(l0)) { location.replace(entryPage(l0) + location.search); return; } }
   const list = getList(qs('list')), b = branchByNo(qs('branch'));
   if (!list || !b) { location.replace('home.html'); return; }
   const weekParam = qs('week');

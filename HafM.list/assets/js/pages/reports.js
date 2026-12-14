@@ -139,9 +139,79 @@ hafmBoot(function () {
     draw();
   }
 
+  /* Training Efficiency: score per branch, per department, the areas with most gaps */
+  function renderTraining(list) {
+    if (!list.archived) ensureCurrentWeek(list.id);
+    const reps = reportsOf(list.id);
+    if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
+    const rep = reps.find(r => r.weekStart === week);
+    history.replaceState({}, '', `reports.html?list=${list.id}&week=${week}`);
+    const visits = rep ? Object.entries(rep.checks).map(([no, c]) => ({no, b: branchByNo(no), c, sc: trainScore(c.s)})).filter(v => v.b) : [];
+    visits.sort((x, y) => (x.sc.pct == null ? 101 : x.sc.pct) - (y.sc.pct == null ? 101 : y.sc.pct));
+    const sum = {alloc: 0, ok: 0, gap: 0, neg: 0}; visits.forEach(v => { ['alloc', 'ok', 'gap', 'neg'].forEach(k => { sum[k] += v.sc[k]; }); });
+    const P = (a, b2) => (b2 ? Math.round(a / b2 * 100) + '%' : '—');
+    const byDept = TRAINING_DEPTS.map(d => { const r = {d, n: 0, alloc: 0, ok: 0, gap: 0, neg: 0};
+      visits.forEach(v => { if ((v.c.s.d || []).includes(d.id)) { const x = trainScore(v.c.s, d.id); r.n++; ['alloc', 'ok', 'gap', 'neg'].forEach(k => { r[k] += x[k]; }); } }); return r; });
+    const byArea = {};
+    visits.forEach(v => Object.entries(v.c.s.a || {}).forEach(([id, x]) => { if (!(v.c.s.d || []).includes(id.split('.')[0])) return;
+      const o = byArea[id] || (byArea[id] = {g: 0, n: 0}); if (x.kg === 'yes') o.g++; if (x.ng === 'yes') o.n++; }));
+    const areaOf = id => { const d = trainDept(id.split('.')[0]); return d && {d, a: d.areas.find(a => a.id === id)}; };
+    const topAreas = Object.entries(byArea).filter(([, o]) => o.g + o.n).sort((a, b2) => (b2[1].g + b2[1].n) - (a[1].g + a[1].n)).slice(0, 10);
+    const pending = BRANCHES.filter(b => !(rep && rep.checks[b.no]));
+    const tone = v => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'fixed' : 'bad');
+    $('#page').innerHTML = `
+      <div class="seg no-print" id="listSeg">${lists.map(l => `<button type="button" data-id="${l.id}" class="${l.id === list.id ? 'on' : ''}">${esc(listName(l))}</button>`).join('')}</div>
+      <div class="card">
+        <div class="row spread wrap">
+          <div><span class="badge havan">${ic('users')} ${kindName(list)}</span><h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2></div>
+          ${ring(TOTAL_BRANCHES ? visits.length / TOTAL_BRANCHES * 100 : 0, 72)}
+        </div>
+        <label class="lbl" for="weekSel">${t('week')}</label>
+        <select class="input" id="weekSel">${reps.map(r => `<option value="${r.weekStart}" ${r.weekStart === week ? 'selected' : ''}>${esc(weekLabel(r.weekStart))}${r.weekStart === currentWeekStart() ? ' · ' + t('thisWeek') : ''}</option>`).join('')}</select>
+        <div class="row wrap no-print" style="margin-top:14px">
+          <button class="btn primary" id="twBtn" type="button" ${visits.length ? '' : 'disabled'}>${ic('download')} ${L('Excel الأسبوع (ملخص + فرع لكل ورقة)', 'Week Excel (summary + one sheet per branch)')}</button>
+          <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
+        </div>
+        <p class="hint">${L('كل محور = 3 نقاط: «لا فجوة ولا إهمال» = 3، وإلا 0 وتُسجَّل النقاط تحت فجوة التدريب أو الإهمال — كما في ملف Training Efficiency.', 'Each area = 3 points: no gap and no negligence = 3, otherwise 0 and the points go to Training Gap or Negligence — as in the Training Efficiency file.')}</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>${visits.length}<small style="font-size:14px;color:var(--muted)">/${TOTAL_BRANCHES}</small></b><span>${L('فروع قُيّمت', 'Branches audited')}</span></div>
+        <div class="kpi"><b>${P(sum.ok, sum.alloc)}</b><span>${L('الدرجة الكلية', 'Total score')}</span></div>
+        <div class="kpi havan"><b>${P(sum.gap, sum.alloc)}</b><span>${L('فجوة تدريب', 'Training gap')}</span></div>
+        <div class="kpi red"><b>${P(sum.neg, sum.alloc)}</b><span>${L('إهمال', 'Negligence')}</span></div>
+      </div>
+      ${sectionHead(L('حسب القسم', 'By department'))}
+      <div class="table-wrap"><table><thead><tr><th>${L('القسم', 'Department')}</th><th class="num">${L('فروع', 'Branches')}</th><th class="num">${L('الدرجة', 'Score')}</th><th class="num">${L('فجوة', 'Gap')}</th><th class="num">${L('إهمال', 'Neg.')}</th></tr></thead><tbody>
+        ${byDept.map(r => `<tr><td>${r.d.icon} ${esc(lang === 'ar' ? r.d.ar : r.d.en)}</td><td class="num">${r.n}</td>
+          <td class="num">${r.alloc ? `<span class="pill ${tone(r.ok / r.alloc * 100)}">${P(r.ok, r.alloc)}</span>` : '<span class="muted">—</span>'}</td>
+          <td class="num">${r.gap ? `<span class="pill fixed">${P(r.gap, r.alloc)}</span>` : '<span class="muted">0</span>'}</td>
+          <td class="num">${r.neg ? `<span class="pill bad">${P(r.neg, r.alloc)}</span>` : '<span class="muted">0</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${topAreas.length ? sectionHead(L('أكثر المحاور فجوات', 'Areas with most gaps')) + `<div class="table-wrap"><table><thead><tr><th>${L('المحور', 'Area')}</th><th class="num">${L('فجوة', 'Gap')}</th><th class="num">${L('إهمال', 'Neg.')}</th></tr></thead><tbody>
+        ${topAreas.map(([id, o]) => { const x = areaOf(id); return x && x.a ? `<tr><td><span class="small muted">${x.d.icon} ${esc(lang === 'ar' ? x.d.ar : x.d.en)}</span><br>${esc(lang === 'ar' ? x.a.ar : x.a.en)}</td><td class="num">${o.g ? `<span class="pill fixed">${o.g}</span>` : '0'}</td><td class="num">${o.n ? `<span class="pill bad">${o.n}</span>` : '0'}</td></tr>` : ''; }).join('')}</tbody></table></div>` : ''}
+      ${sectionHead(L('الفروع', 'Branches'), L('الأقل درجة أولًا', 'Lowest score first'))}
+      <div class="rows">${visits.length ? visits.map(v => `<div class="item-row">
+          <span class="lead" style="${v.sc.pct != null && v.sc.pct < 50 ? 'background:var(--bad-bg);color:var(--bad)' : ''}">${v.sc.pct == null ? '—' : Math.round(v.sc.pct) + '%'}</span>
+          <a class="grow" href="training.html?list=${list.id}&branch=${v.no}${week !== currentWeekStart() ? '&week=' + week : ''}"><div class="title">${esc(bName(v.b))} <span class="small muted ltr">${esc(v.b.code || '')}</span></div>
+            <div class="sub">${(v.c.s.d || []).map(id => (trainDept(id) || {}).icon || '').join(' ')} ${esc(v.c.auditor || '')}${v.sc.gap ? ` · <span class="pill fixed">${L('فجوة', 'Gap')} ${P(v.sc.gap, v.sc.alloc)}</span>` : ''}${v.sc.neg ? ` <span class="pill bad">${L('إهمال', 'Neg.')} ${P(v.sc.neg, v.sc.alloc)}</span>` : ''}</div></a>
+          <button class="icon-btn" data-tx="${v.no}" type="button" aria-label="Excel" title="Excel" style="width:40px;height:40px">${ic('download')}</button></div>`).join('')
+        : `<div class="empty">${ic('users')}<b>${L('لا تقييمات في هذا الأسبوع', 'No audits this week')}</b></div>`}</div>
+      ${pending.length ? sectionHead(L('فروع لم تُقيّم', 'Branches not audited'), `${pending.length}`) + `<details class="card flat"><summary style="cursor:pointer"><b>${L('عرض القائمة', 'Show list')}</b></summary><div class="small muted" style="margin-top:8px">${pending.map(b => `<a href="training.html?list=${list.id}&branch=${b.no}${week !== currentWeekStart() ? '&week=' + week : ''}" style="text-decoration:underline">${esc(bName(b))}</a>`).join(' · ')}</div></details>` : ''}`;
+    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; render(); }));
+    $('#weekSel').addEventListener('change', e => { week = e.target.value; render(); });
+    const busy = async (btn, fn) => { btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = L('جارٍ التجهيز…', 'Preparing…');
+      try { await fn(); } catch (err) { console.error(err); toast(L('تعذّر تجهيز الملف — تحقق من الاتصال.', 'Could not build the file — check your connection.'), 'error'); }
+      btn.disabled = false; btn.innerHTML = old; };
+    $$('[data-tx]').forEach(x => x.addEventListener('click', e => busy(e.currentTarget, async () => { await downloadTraining(list, branchByNo(x.dataset.tx), rep.checks[x.dataset.tx], rep.weekStart); toast(L('تم تنزيل ملف Excel', 'Excel file downloaded')); })));
+    $('#twBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await downloadTrainingWeek(list, rep); toast(L('تم تنزيل ملف Excel', 'Excel file downloaded')); }));
+    $('#xlsAllBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await exportAll(week); toast(L('تم تنزيل ملف كل القوائم', 'All-lists Excel downloaded')); }));
+    const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+  }
+
   function render() {
     const list = getList(listId);
     if (isAudit(list)) { renderAudit(list); return; }
+    if (isTraining(list)) { renderTraining(list); return; }
     if (!list.archived) ensureCurrentWeek(list.id);
     const reps = reportsOf(list.id);
     if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
