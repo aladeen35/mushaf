@@ -4,7 +4,7 @@ hafmBoot(function () {
   if (!list || list.archived) { location.replace('home.html'); return; }
   renderShell({active: 'home', back: 'home.html', title: listName(list), sub: kindName(list)});
   const AUD = isAudit(list), WH = list.scope === 'warehouse';
-  const TR = isTraining(list);
+  const TR = isTraining(list), KN = isKnowledge(list);
   const page = entryPage(list);
   const TOTAL = totalOf(list);
   const rep = ensureCurrentWeek(list.id);
@@ -18,8 +18,20 @@ hafmBoot(function () {
       <span class="lead ${c ? 'done' : ''}">${c ? ic('check') : b.no}</span>
       <div class="grow"><div class="title">${esc(b.warehouse ? (lang === 'ar' ? b.nameAr || b.name : b.name) : bName(b))} <span class="small muted ltr">${esc(b.code)}</span></div>
       <div class="sub">${esc(b.warehouse ? cityName(b) : b.manager)}${c ? ' · ' + esc(c.auditor || L('الملف الأصلي', 'original file')) : ''}</div></div>
-      ${c && c.pending ? `<span class="badge pending">${ic('cloud')} ${L('بانتظار الإرسال', 'Not sent yet')}</span>` : c ? (bad ? `<span class="badge red">${bad} ${AUD ? L('ملاحظة', 'finding(s)') : TR ? L('فجوة', 'gap(s)') : ic('alert')}</span>` : `<span class="badge ok">${t('submitted')}</span>`) : `<span class="badge">${t('pending')}</span>`}
+      ${c && c.pending ? `<span class="badge pending">${ic('cloud')} ${L('بانتظار الإرسال', 'Not sent yet')}</span>` : c ? (bad ? `<span class="badge red">${bad} ${AUD ? L('ملاحظة', 'finding(s)') : TR ? L('فجوة', 'gap(s)') : KN ? L('لم يُتقن', 'not known') : ic('alert')}</span>` : `<span class="badge ok">${t('submitted')}</span>`) : `<span class="badge">${t('pending')}</span>`}
       <span class="trail">${ic('chevron', 'flip-ltr')}</span></a>`;
+  }
+
+  /* weekly product knowledge: the week's products as photo icons; admins / list editors change them */
+  function knowCard() {
+    const ks = knowWeek(getList(list.id), rep.weekStart), ed = canEditLists();
+    return `<section class="card kn-week">
+      <div class="row spread"><h3>${ic('star')} ${L('منتجات فحص هذا الأسبوع', 'This week’s products')}</h3>
+        ${ed ? `<button class="btn sm ${ks.length ? 'ghost' : 'primary'}" id="pickBtn" type="button">${ic('edit')} ${ks.length ? t('edit') : L('اختيار', 'Pick')}</button>` : ''}</div>
+      ${ks.length ? `<div class="kn-strip">${ks.map(k => { const r = recipeByKey(k); return `<span class="kn-mini"><span class="kn-art">${recipeArt(r)}</span><b>${esc(knowName(r))}</b></span>`; }).join('')}</div>`
+        : `<p class="small muted" style="margin-top:6px">${ed ? L('لم تُحدَّد بعد — اختر منتجات هذا الأسبوع ليبدأ الفحص.', 'Not set yet — pick this week’s products to start.') : L('لم تُحدَّد بعد — يحددها المشرف أو محرّر القوائم.', 'Not set yet — an admin or list editor sets them.')}</p>`}
+      <p class="hint">${L('تتغيّر كل أسبوع · يعرف = 1، جزئيًا = ½ · النجاح من', 'Changes every week · Knows = 1, Partly = ½ · pass mark')} ${KNOW_PASS}%</p>
+    </section>`;
   }
 
   function render() {
@@ -32,14 +44,15 @@ hafmBoot(function () {
           <div class="row" style="gap:8px"><span class="badge ${listTone(list) === 'havan' ? 'havan' : 'teal'}">${ic(listIcon(list))} ${kindName(list)}</span>
           ${list.locked ? `<span class="badge">${ic('lock')} ${L('مدمجة', 'Built-in')}</span>` : ''}</div>
           <h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2>
-          <p class="small muted">${esc(weekLabel(rep.weekStart))} · ${done}/${TOTAL} ${t('submitted')} · ${AUD ? `${nF} ${L('ملاحظة', 'findings')}` : TR ? L('4 أقسام · 28 محورًا', '4 departments · 28 areas') : `${list.items.length} ${t('items')}`}</p>
+          <p class="small muted">${esc(weekLabel(rep.weekStart))} · ${done}/${TOTAL} ${t('submitted')} · ${AUD ? `${nF} ${L('ملاحظة', 'findings')}` : TR ? L('4 أقسام · 28 محورًا', '4 departments · 28 areas') : KN ? `${knowWeek(getList(list.id), rep.weekStart).length} ${L('منتجات هذا الأسبوع', 'products this week')}` : `${list.items.length} ${t('items')}`}</p>
         </div>
       </section>
       <div class="row wrap">
         <a class="btn sm ghost" href="reports.html?list=${list.id}">${ic('chart')} ${L('تقرير الأسبوع', 'Weekly report')}</a>
-        ${TR ? '' : AUD ? `<a class="btn sm ghost" href="review.html">${ic('book')} ${L('التصنيفات: حرجة · كبرى · بسيطة', 'Classes: Critical · Major · Minor')}</a>` : `<button class="btn sm ghost" id="itemsBtn" type="button">${ic('list')} ${L('البنود', 'Items')} (${list.items.length})</button>`}
+        ${TR || KN ? '' : AUD ? `<a class="btn sm ghost" href="review.html">${ic('book')} ${L('التصنيفات: حرجة · كبرى · بسيطة', 'Classes: Critical · Major · Minor')}</a>` : `<button class="btn sm ghost" id="itemsBtn" type="button">${ic('list')} ${L('البنود', 'Items')} (${list.items.length})</button>`}
         ${canEditLists() && (!list.locked || (WH && isAdmin())) ? `<a class="btn sm ghost" href="admin.html?edit=${list.id}">${ic('edit')} ${t('edit')}</a>` : ''}
       </div>
+      ${KN ? knowCard() : ''}
       ${WH ? '' : `<div class="steps" aria-label="steps">
         <span class="${city ? 'done' : 'on'}"><i>${city ? '✓' : '1'}</i>${L('المنطقة', 'Region')}</span><span class="sep"></span>
         <span class="${city ? 'on' : ''}"><i>2</i>${L('الفرع', 'Branch')}</span><span class="sep"></span>
@@ -79,6 +92,7 @@ hafmBoot(function () {
         <div class="rows" id="bl"></div>`;
     }
     $('#page').innerHTML = head + body;
+    if ($('#pickBtn')) $('#pickBtn').addEventListener('click', () => openKnowPicker(getList(list.id), rep.weekStart, async ks => { await saveKnowWeek(getList(list.id), rep.weekStart, ks); toast(L('حُفظت منتجات الأسبوع', 'Week products saved')); render(); }));
 
     if ($('#itemsBtn')) $('#itemsBtn').addEventListener('click', () => sheet(`<h3>${esc(listName(list))}</h3><p class="muted small">${L('البنود التي تُفحص في كل فرع', 'Items checked at every branch')}</p>
       <div class="rows" style="margin-top:12px">${list.items.map((it, i) => `<div class="item-row"><span class="lead">${i + 1}</span><div class="grow"><div class="title">${esc(itemLabel(it))}</div>${itemSub(it) ? `<div class="sub">${esc(itemSub(it))}</div>` : ''}</div></div>`).join('')}</div>
