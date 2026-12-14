@@ -68,7 +68,7 @@ hafmBoot(function () {
       <button type="button" class="t-dept-h" data-tog="${d.id}" aria-expanded="${isOpen}">
         <span class="t-ic">${d.icon}</span>
         <span class="grow"><b>${esc(dn(d))}</b><small>${sc.answered}/${sc.total} ${L('محور', 'areas')}${e.name ? ' · ' + esc(e.name) : ''}</small></span>
-        <span class="t-score ${sc.pct == null ? '' : sc.pct >= 80 ? 'ok' : sc.pct >= 50 ? 'mid' : 'low'}">${pct(sc.pct)}</span>
+        <span class="t-score ${sc.pct == null ? '' : trainPassed(sc.pct) ? 'ok' : 'low'}">${pct(sc.pct)}</span>
         <span class="t-chev">${ic('chevron', 'flip-ltr')}</span>
       </button>
       ${isOpen ? `<div class="t-dept-b">
@@ -111,13 +111,13 @@ hafmBoot(function () {
         ${TRAINING_DEPTS.filter(d => draft.d.includes(d.id)).map(deptBlock).join('')}` : `<div class="empty">${ic('users')}<b>${L('اختر قسمًا واحدًا على الأقل', 'Pick at least one department')}</b><p>${L('تظهر أسئلة القسم المختار فقط.', 'Only the chosen department’s questions appear.')}</p></div>`}
 
       ${draft.d.length ? `<div class="card t-total">
-        <h3>${L('النتيجة', 'Result')}</h3>
+        <div class="row spread"><h3>${L('النتيجة', 'Result')}</h3>${tot.pct == null ? '' : `<span class="t-res ${trainPassed(tot.pct) ? 'ok' : 'low'}">${trainPassed(tot.pct) ? L('ناجح', 'Passed') : L('راسب', 'Failed')}</span>`}</div>
         <div class="kpis" style="margin-top:10px">
           <div class="kpi"><b>${pct(tot.pct)}</b><span>${L('الدرجة الكلية', 'Total score')}</span></div>
           <div class="kpi havan"><b>${pct(tot.gapPct)}</b><span>${L('فجوة تدريب', 'Training gap')}</span></div>
           <div class="kpi red"><b>${pct(tot.negPct)}</b><span>${L('إهمال', 'Negligence')}</span></div>
         </div>
-        <p class="small muted" style="margin-top:8px">${tot.answered}/${tot.total} ${L('محور مُجاب', 'areas answered')} · ${tot.ok}/${tot.alloc} ${L('نقطة', 'points')}</p>
+        <p class="small muted" style="margin-top:8px">${tot.answered}/${tot.total} ${L('محور مُجاب', 'areas answered')} · ${tot.ok}/${tot.alloc} ${L('نقطة', 'points')} · ${L('النجاح من', 'Pass mark')} ${TRAIN_PASS}%</p>
       </div>` : ''}
       <div><label class="lbl" for="remarks">${t('remarks')}</label><textarea class="input" id="remarks" rows="2" placeholder="${L('مثال: لا يوجد تدريب رسمي لمنصب TL', 'e.g. No formal training yet for the TL position')}">${esc(remarks)}</textarea></div>
       <div class="sticky-actions no-print">

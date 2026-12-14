@@ -158,7 +158,8 @@ hafmBoot(function () {
     const areaOf = id => { const d = trainDept(id.split('.')[0]); return d && {d, a: d.areas.find(a => a.id === id)}; };
     const topAreas = Object.entries(byArea).filter(([, o]) => o.g + o.n).sort((a, b2) => (b2[1].g + b2[1].n) - (a[1].g + a[1].n)).slice(0, 10);
     const pending = BRANCHES.filter(b => !(rep && rep.checks[b.no]));
-    const tone = v => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'fixed' : 'bad');
+    const tone = v => (v == null ? '' : trainPassed(v) ? 'ok' : 'bad');
+    const passedN = visits.filter(v => trainPassed(v.sc.pct)).length, scoredN = visits.filter(v => v.sc.pct != null).length;
     $('#page').innerHTML = `
       <div class="seg no-print" id="listSeg">${lists.map(l => `<button type="button" data-id="${l.id}" class="${l.id === list.id ? 'on' : ''}">${esc(listName(l))}</button>`).join('')}</div>
       <div class="card">
@@ -172,11 +173,12 @@ hafmBoot(function () {
           <button class="btn primary" id="twBtn" type="button" ${visits.length ? '' : 'disabled'}>${ic('download')} ${L('Excel الأسبوع (ملخص + فرع لكل ورقة)', 'Week Excel (summary + one sheet per branch)')}</button>
           <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
         </div>
-        <p class="hint">${L('كل محور = 3 نقاط: «لا فجوة ولا إهمال» = 3، وإلا 0 وتُسجَّل النقاط تحت فجوة التدريب أو الإهمال — كما في ملف Training Efficiency.', 'Each area = 3 points: no gap and no negligence = 3, otherwise 0 and the points go to Training Gap or Negligence — as in the Training Efficiency file.')}</p>
+        <p class="hint">${L('كل محور = 3 نقاط: «لا فجوة ولا إهمال» = 3، وإلا 0 وتُسجَّل النقاط تحت فجوة التدريب أو الإهمال — كما في ملف Training Efficiency.', 'Each area = 3 points: no gap and no negligence = 3, otherwise 0 and the points go to Training Gap or Negligence — as in the Training Efficiency file.')} ${L('النجاح من', 'Pass mark:')} ${TRAIN_PASS}%.</p>
       </div>
       <div class="kpis">
         <div class="kpi"><b>${visits.length}<small style="font-size:14px;color:var(--muted)">/${TOTAL_BRANCHES}</small></b><span>${L('فروع قُيّمت', 'Branches audited')}</span></div>
         <div class="kpi"><b>${P(sum.ok, sum.alloc)}</b><span>${L('الدرجة الكلية', 'Total score')}</span></div>
+        <div class="kpi teal"><b>${passedN}<small style="font-size:14px;color:var(--muted)">/${scoredN}</small></b><span>${L('فروع ناجحة', 'Branches passed')} <bdi dir="ltr">≥${TRAIN_PASS}%</bdi></span></div>
         <div class="kpi havan"><b>${P(sum.gap, sum.alloc)}</b><span>${L('فجوة تدريب', 'Training gap')}</span></div>
         <div class="kpi red"><b>${P(sum.neg, sum.alloc)}</b><span>${L('إهمال', 'Negligence')}</span></div>
       </div>
@@ -191,9 +193,9 @@ hafmBoot(function () {
         ${topAreas.map(([id, o]) => { const x = areaOf(id); return x && x.a ? `<tr><td><span class="small muted">${x.d.icon} ${esc(lang === 'ar' ? x.d.ar : x.d.en)}</span><br>${esc(lang === 'ar' ? x.a.ar : x.a.en)}</td><td class="num">${o.g ? `<span class="pill fixed">${o.g}</span>` : '0'}</td><td class="num">${o.n ? `<span class="pill bad">${o.n}</span>` : '0'}</td></tr>` : ''; }).join('')}</tbody></table></div>` : ''}
       ${sectionHead(L('الفروع', 'Branches'), L('الأقل درجة أولًا', 'Lowest score first'))}
       <div class="rows">${visits.length ? visits.map(v => `<div class="item-row">
-          <span class="lead" style="${v.sc.pct != null && v.sc.pct < 50 ? 'background:var(--bad-bg);color:var(--bad)' : ''}">${v.sc.pct == null ? '—' : Math.round(v.sc.pct) + '%'}</span>
+          <span class="lead" style="${v.sc.pct == null ? '' : trainPassed(v.sc.pct) ? 'background:var(--ok-bg);color:var(--ok)' : 'background:var(--bad-bg);color:var(--bad)'}">${v.sc.pct == null ? '—' : Math.round(v.sc.pct) + '%'}</span>
           <a class="grow" href="training.html?list=${list.id}&branch=${v.no}${week !== currentWeekStart() ? '&week=' + week : ''}"><div class="title">${esc(bName(v.b))} <span class="small muted ltr">${esc(v.b.code || '')}</span></div>
-            <div class="sub">${(v.c.s.d || []).map(id => (trainDept(id) || {}).icon || '').join(' ')} ${esc(v.c.auditor || '')}${v.sc.gap ? ` · <span class="pill fixed">${L('فجوة', 'Gap')} ${P(v.sc.gap, v.sc.alloc)}</span>` : ''}${v.sc.neg ? ` <span class="pill bad">${L('إهمال', 'Neg.')} ${P(v.sc.neg, v.sc.alloc)}</span>` : ''}</div></a>
+            <div class="sub">${v.sc.pct == null ? '' : `<span class="pill ${trainPassed(v.sc.pct) ? 'ok' : 'bad'}">${trainPassed(v.sc.pct) ? L('ناجح', 'Passed') : L('راسب', 'Failed')}</span> `}${(v.c.s.d || []).map(id => (trainDept(id) || {}).icon || '').join(' ')} ${esc(v.c.auditor || '')}${v.sc.gap ? ` · <span class="pill fixed">${L('فجوة', 'Gap')} ${P(v.sc.gap, v.sc.alloc)}</span>` : ''}${v.sc.neg ? ` <span class="pill bad">${L('إهمال', 'Neg.')} ${P(v.sc.neg, v.sc.alloc)}</span>` : ''}</div></a>
           <button class="icon-btn" data-tx="${v.no}" type="button" aria-label="Excel" title="Excel" style="width:40px;height:40px">${ic('download')}</button></div>`).join('')
         : `<div class="empty">${ic('users')}<b>${L('لا تقييمات في هذا الأسبوع', 'No audits this week')}</b></div>`}</div>
       ${pending.length ? sectionHead(L('فروع لم تُقيّم', 'Branches not audited'), `${pending.length}`) + `<details class="card flat"><summary style="cursor:pointer"><b>${L('عرض القائمة', 'Show list')}</b></summary><div class="small muted" style="margin-top:8px">${pending.map(b => `<a href="training.html?list=${list.id}&branch=${b.no}${week !== currentWeekStart() ? '&week=' + week : ''}" style="text-decoration:underline">${esc(bName(b))}</a>`).join(' · ')}</div></details>` : ''}`;
