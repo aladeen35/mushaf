@@ -213,6 +213,7 @@ async function exportAll(weekStart) {
     const rep = state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart && !r.seed) || state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart) || empty(l);
     if (l.slug === 'beverage') await exportBeverage(l, rep, wb);
     else if (isTraining(l)) { if (typeof exportTrainingSheet === 'function') exportTrainingSheet(l, rep, wb, sheetFor(l)); }
+    else if (isKnowledge(l)) { if (typeof exportKnowledgeSheet === 'function') exportKnowledgeSheet(l, rep, wb, sheetFor(l)); }
     else if (isAudit(l)) { if (typeof exportFindings === 'function' && typeof findingSev === 'function') await exportFindings(l, rep, wb, sheetFor(l)); }
     else await exportGeneric(l, rep, wb, sheetFor(l));
   }

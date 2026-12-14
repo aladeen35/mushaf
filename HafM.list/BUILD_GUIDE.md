@@ -214,3 +214,10 @@
 - The price badge in each photo was painted over with a plain teal disk; `PHOTO` in `recipe-art.js` stores the disk centre/diameter (%), and `recipeBadge()` draws the cup code on it.
 - Recipes without a photo fall back to the drawn SVG (`recipeArt`). To add a photo: drop the webp in the folder and add its name + disk position to `PHOTO`.
 - Training pass mark: `TRAIN_PASS = 80` in `training-data.js` (Passed / Failed on the page, reports and Excel).
+
+## Weekly Product Knowledge (v21, list 6)
+- `knowledge-data.js`: picker (`openKnowPicker`), `saveKnowWeek`, score (`knowScore`: Knows 1 · Partly ½ · Doesn't know 0, pass ≥ 80%), Excel (`exportKnowledgeSheet`, `downloadKnowledgeWeek`).
+- The week's products live in the list: `weeks: {'YYYY-MM-DD': [recipe keys]}` — admins and list editors pick them on `list.html?id=6`.
+- `knowledge.html?list=6&branch=N`: employee name / ID / position, products as photo icons, tap → Knows / Partly / Doesn't know + comment + reference recipe.
+- Report: `reports.html?list=6` (by product, branches lowest first, week Excel). SQL: `supabase/hafm_knowledge.sql` (applied).
+- Product photos now come from the menu page saved by the user (clean transparent images, no price badge); a few remain cut from app screenshots.

@@ -210,10 +210,72 @@ hafmBoot(function () {
     const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
   }
 
+  /* Weekly Product Knowledge: the week's products with how many staff knew each one, branches lowest score first */
+  function renderKnowledge(list) {
+    if (!list.archived) ensureCurrentWeek(list.id);
+    const reps = reportsOf(list.id);
+    if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
+    const rep = reps.find(r => r.weekStart === week);
+    history.replaceState({}, '', `reports.html?list=${list.id}&week=${week}`);
+    const wk = rep ? knowWeek(list, rep.weekStart) : [];
+    const visits = rep ? Object.entries(rep.checks).map(([no, c]) => { const ks = knowKeys(c.s, list, rep.weekStart); return {no, b: branchByNo(no), c, ks, sc: knowScore(c.s, ks)}; }).filter(v => v.b) : [];
+    visits.sort((x, y) => (x.sc.pct == null ? 101 : x.sc.pct) - (y.sc.pct == null ? 101 : y.sc.pct));
+    const scored = visits.filter(v => v.sc.pct != null), passedN = scored.filter(v => v.sc.passed).length;
+    const avg = scored.length ? scored.reduce((n, v) => n + v.sc.pct, 0) / scored.length : null;
+    const per = {}; visits.forEach(v => v.ks.forEach(k => { const x = (v.c.s.p || {})[k]; if (!x || !x.v) return; const o = per[k] || (per[k] = {ok: 0, part: 0, no: 0}); o[x.v]++; }));
+    const prodKeys = Array.from(new Set(wk.concat(Object.keys(per))));
+    const pending = BRANCHES.filter(b => !(rep && rep.checks[b.no]));
+    const href = no => `knowledge.html?list=${list.id}&branch=${no}${week !== currentWeekStart() ? '&week=' + week : ''}`;
+    $('#page').innerHTML = `
+      <div class="seg no-print" id="listSeg">${lists.map(l => `<button type="button" data-id="${l.id}" class="${l.id === list.id ? 'on' : ''}">${esc(listName(l))}</button>`).join('')}</div>
+      <div class="card">
+        <div class="row spread wrap">
+          <div><span class="badge teal">${ic('star')} ${kindName(list)}</span><h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2></div>
+          ${ring(TOTAL_BRANCHES ? visits.length / TOTAL_BRANCHES * 100 : 0, 72)}
+        </div>
+        <label class="lbl" for="weekSel">${t('week')}</label>
+        <select class="input" id="weekSel">${reps.map(r => `<option value="${r.weekStart}" ${r.weekStart === week ? 'selected' : ''}>${esc(weekLabel(r.weekStart))}${r.weekStart === currentWeekStart() ? ' · ' + t('thisWeek') : ''}</option>`).join('')}</select>
+        ${wk.length ? `<div class="kn-strip" style="margin-top:12px">${wk.map(k => { const r = recipeByKey(k); return `<span class="kn-mini"><span class="kn-art">${recipeArt(r)}</span><b>${esc(knowName(r))}</b></span>`; }).join('')}</div>`
+          : `<p class="small muted" style="margin-top:10px">${L('لم تُحدَّد منتجات لهذا الأسبوع.', 'No products were set for this week.')}</p>`}
+        <div class="row wrap no-print" style="margin-top:14px">
+          <button class="btn primary" id="kwBtn" type="button" ${visits.length ? '' : 'disabled'}>${ic('download')} ${L('Excel الأسبوع', 'Week Excel')}</button>
+          <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
+        </div>
+        <p class="hint">${L('يعرف = 1، جزئيًا = ½، لا يعرف = 0 · النجاح من', 'Knows = 1, Partly = ½, Doesn’t know = 0 · pass mark')} <bdi dir="ltr">${KNOW_PASS}%</bdi></p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>${visits.length}<small style="font-size:14px;color:var(--muted)">/${TOTAL_BRANCHES}</small></b><span>${L('فروع فُحصت', 'Branches checked')}</span></div>
+        <div class="kpi"><b>${avg == null ? '—' : Math.round(avg) + '%'}</b><span>${L('متوسط الدرجة', 'Average score')}</span></div>
+        <div class="kpi teal"><b>${passedN}<small style="font-size:14px;color:var(--muted)">/${scored.length}</small></b><span>${L('فروع ناجحة', 'Branches passed')}</span></div>
+        <div class="kpi red"><b>${scored.length - passedN}</b><span>${L('فروع راسبة', 'Branches failed')}</span></div>
+      </div>
+      ${prodKeys.length ? sectionHead(L('حسب المنتج', 'By product'), L('كم موظفًا عرف كل منتج', 'How many staff knew each product')) + `<div class="rows">${prodKeys.map(k => { const r = recipeByKey(k), o = per[k] || {ok: 0, part: 0, no: 0}, n = o.ok + o.part + o.no;
+          return r ? `<div class="item-row kn-row"><span class="kn-art sm">${recipeArt(r)}</span><div class="grow"><div class="title">${esc(knowName(r))}</div>
+            <div class="stack-bar" style="margin-top:6px">${n ? `<i class="ok" style="width:${o.ok / n * 100}%"></i><i class="fixed" style="width:${o.part / n * 100}%"></i><i class="bad" style="width:${o.no / n * 100}%"></i>` : ''}</div>
+            <div class="sub"><span class="pill ok">${L('يعرف', 'Knows')} ${o.ok}</span> <span class="pill fixed">${L('جزئيًا', 'Partly')} ${o.part}</span> <span class="pill bad">${L('لا يعرف', 'No')} ${o.no}</span></div></div></div>` : ''; }).join('')}</div>` : ''}
+      ${sectionHead(L('الفروع', 'Branches'), L('الأقل درجة أولًا', 'Lowest score first'))}
+      <div class="rows">${visits.length ? visits.map(v => `<a class="item-row" href="${href(v.no)}">
+          <span class="lead" style="${v.sc.pct == null ? '' : v.sc.passed ? 'background:var(--ok-bg);color:var(--ok)' : 'background:var(--bad-bg);color:var(--bad)'}">${v.sc.pct == null ? '—' : Math.round(v.sc.pct) + '%'}</span>
+          <div class="grow"><div class="title">${esc(bName(v.b))} <span class="small muted ltr">${esc(v.b.code || '')}</span></div>
+            <div class="sub">${v.sc.pct == null ? '' : `<span class="pill ${v.sc.passed ? 'ok' : 'bad'}">${v.sc.passed ? L('ناجح', 'Passed') : L('راسب', 'Failed')}</span> `}${esc((v.c.s.emp || {}).name || '')}${v.c.auditor ? ' · ' + esc(v.c.auditor) : ''}${v.sc.no ? ` · <span class="pill bad">${L('لا يعرف', 'No')} ${v.sc.no}</span>` : ''}</div></div>
+          <span class="trail">${ic('chevron', 'flip-ltr')}</span></a>`).join('')
+        : `<div class="empty">${ic('star')}<b>${L('لا فحوصات في هذا الأسبوع', 'No checks this week')}</b></div>`}</div>
+      ${pending.length ? sectionHead(L('فروع لم تُفحص', 'Branches not checked'), `${pending.length}`) + `<details class="card flat"><summary style="cursor:pointer"><b>${L('عرض القائمة', 'Show list')}</b></summary><div class="small muted" style="margin-top:8px">${pending.map(b => `<a href="${href(b.no)}" style="text-decoration:underline">${esc(bName(b))}</a>`).join(' · ')}</div></details>` : ''}`;
+    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; render(); }));
+    $('#weekSel').addEventListener('change', e => { week = e.target.value; render(); });
+    const busy = async (btn, fn) => { btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = L('جارٍ التجهيز…', 'Preparing…');
+      try { await fn(); } catch (err) { console.error(err); toast(L('تعذّر تجهيز الملف — تحقق من الاتصال.', 'Could not build the file — check your connection.'), 'error'); }
+      btn.disabled = false; btn.innerHTML = old; };
+    $('#kwBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await downloadKnowledgeWeek(list, rep); toast(L('تم تنزيل ملف Excel', 'Excel file downloaded')); }));
+    $('#xlsAllBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await exportAll(week); toast(L('تم تنزيل ملف كل القوائم', 'All-lists Excel downloaded')); }));
+    const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+  }
+
   function render() {
     const list = getList(listId);
     if (isAudit(list)) { renderAudit(list); return; }
     if (isTraining(list)) { renderTraining(list); return; }
+    if (isKnowledge(list)) { renderKnowledge(list); return; }
     if (!list.archived) ensureCurrentWeek(list.id);
     const reps = reportsOf(list.id);
     if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
