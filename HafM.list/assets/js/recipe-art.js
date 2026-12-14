@@ -96,8 +96,18 @@
       ${[0, 1, 2].map(i => `<path d="M64 ${44 + i * 12} h5" stroke="#fff" stroke-width="2" opacity=".8"/>`).join('')}
     </svg>`;
   }
-  window.recipeArt = r => (r.cat === 'hot' ? hot(r) : r.cat === 'iced' ? iced(r) : r.cat === 'bottle' ? bottle(r) : r.cat === 'ice' ? cone(r)
+  /* real product photos (from the ordering app menu) — name → [badge centre x %, y %, diameter %].
+     The price badge was painted over with a plain teal disk; the cup code is drawn on top of it. */
+  const PHOTO = {"Drip Coffee": [29.1, 76.8, 33.9], "Cortado": [31.2, 72.6, 46.4], "Piccolo": [30.0, 75.0, 42.7], "Flat White": [27.7, 77.9, 36.2], "Hot Latte": [28.8, 78.5, 36.2], "Hot Cappuccino": [28.1, 77.3, 34.6], "Hot Signature": [28.8, 78.7, 36.2], "Hot Chocolate": [28.2, 79.2, 35.4], "Dark Hot Chocolate": [28.3, 76.2, 33.5], "Americano": [27.3, 67.3, 46.0], "HM Karak": [28.6, 77.4, 38.1], "Iced Signature": [28.0, 77.2, 36.4], "Iced Hibiscus": [29.0, 77.7, 35.9], "Iced Cereal Latte": [24.2, 73.4, 34.9], "Iced Latte": [28.1, 76.7, 37.4], "Iced Americano": [27.7, 76.5, 38.0], "Passion Fruit Iced Tea": [30.0, 75.4, 40.0], "Iced Matcha Latte": [29.7, 73.0, 33.5], "Iced Drip Coffee (Brazilian)": [29.4, 77.0, 34.0], "Iced Drip Coffee (Ethiopian)": [29.1, 76.2, 34.4], "Strawberry Matcha": [31.5, 77.6, 36.4], "Espresso Freddo": [31.5, 75.5, 40.0], "Affogato": [31.3, 79.4, 36.2], "Coffee Crunch": [24.7, 79.4, 36.2], "Chocolate": [32.8, 74.7, 44.4], "Vanilla Cookies": [31.0, 72.8, 47.8], "Cold Brew": [34.4, 76.2, 34.4], "Hot Drip Box": [30.7, 77.5, 35.8], "Iced Drip Box": [26.2, 77.9, 35.9], "Classic / Dark Hot Chocolate Box": [31.2, 78.4, 36.4]};
+  const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  window.recipePhoto = r => (r && PHOTO[r.n] ? {src: 'assets/img/recipes/' + slug(r.n) + '.webp', badge: PHOTO[r.n]} : null);
+  const drawn = r => (r.cat === 'hot' ? hot(r) : r.cat === 'iced' ? iced(r) : r.cat === 'bottle' ? bottle(r) : r.cat === 'ice' ? cone(r)
     : r.cat === 'dessert' ? dessert(r) : r.cat === 'box' ? box(r) : jug(r));
+  window.recipeArt = r => { const p = window.recipePhoto(r); return p ? `<img class="r-photo" src="${p.src}" alt="" loading="lazy" decoding="async">` : drawn(r); };
+  /* code badge: on a photo it sits exactly on the painted disk, otherwise in the usual corner */
+  window.recipeBadge = (r, esc) => { const p = window.recipePhoto(r);
+    if (p) { const [x, y, d] = p.badge; return `<span class="rp-code on-photo ltr" style="left:${x}%;top:${y}%;width:${d}%;height:${d}%">${r.code ? esc(r.code) : ''}</span>`; }
+    return r.code ? `<span class="rp-code ltr">${esc(r.code)}</span>` : ''; };
   /* group pictures for the category circles: two drawings side by side, like the app's home tiles */
   window.recipeCatArt = cat => {
     const two = RECIPES.filter(r => r.cat === cat).slice(0, 2);

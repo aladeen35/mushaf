@@ -208,3 +208,9 @@
 - **Reports:** KPIs, by department, areas with most gaps, branches (lowest score first), and branches not audited.
 - **Server** (`supabase/hafm_training.sql`, applied): row 5 is seeded, and `hafm_save_checklist` keeps its type. Only an admin can edit it.
 - Service worker: `hafm-list-v17`.
+
+## Recipe product photos (v20)
+- `assets/img/recipes/<slug>.webp` — transparent product photos cut from the ordering-app menu screenshots (slug = English recipe name, lower-case, dashes).
+- The price badge in each photo was painted over with a plain teal disk; `PHOTO` in `recipe-art.js` stores the disk centre/diameter (%), and `recipeBadge()` draws the cup code on it.
+- Recipes without a photo fall back to the drawn SVG (`recipeArt`). To add a photo: drop the webp in the folder and add its name + disk position to `PHOTO`.
+- Training pass mark: `TRAIN_PASS = 80` in `training-data.js` (Passed / Failed on the page, reports and Excel).

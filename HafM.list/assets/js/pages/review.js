@@ -54,7 +54,7 @@ hafmBoot(function () {
   const catName = c => (lang === 'ar' ? c.ar : c.en);
   const rName = r => (lang === 'ar' ? r.ar || r.n : r.n);
   const tile = r => `<button type="button" class="rp" data-r="${RECIPES.indexOf(r)}">
-      <span class="rp-art">${recipeArt(r)}${r.code ? `<span class="rp-code ltr">${esc(r.code)}</span>` : ''}</span>
+      <span class="rp-art">${recipeArt(r)}${recipeBadge(r, esc)}</span>
       <b>${esc(rName(r))}</b>${lang === 'ar' ? `<small class="ltr">${esc(r.n)}</small>` : ''}</button>`;
   function drawRecipes() {
     const list = rq ? RECIPES.filter(r => [r.n, r.ar, r.code, ...r.rows.map(x => x[0])].some(v => v && String(v).toLowerCase().includes(rq))) : null;
@@ -89,7 +89,7 @@ hafmBoot(function () {
     let z = 0;
     const plain = /^(Batch|Portion|Bottle|Box|—)$/.test(r.sizes[0]) && r.sizes.length === 1;
     sheet(`<div class="row spread"><span></span><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
-      <div class="rd-hero"><span class="rd-art">${recipeArt(r)}</span>
+      <div class="rd-hero"><span class="rd-art">${recipeArt(r)}${recipePhoto(r) ? recipeBadge(r, esc) : ''}</span>
         <h2>${esc(rName(r))}</h2>${lang === 'ar' ? `<div class="muted ltr">${esc(r.n)}</div>` : ''}
         <div class="rd-chips">${r.code ? `<span class="rd-chip teal">${L('كود الكوب', 'Cup code')} <b class="ltr">${esc(r.code)}</b></span>` : ''}${r.time ? `<span class="rd-chip">${ic('clock')} <b class="ltr">${esc(r.time)}</b></span>` : ''}</div></div>
       ${plain ? '' : `<div class="rd-sizes" role="tablist">${r.sizes.map((x, k) => `<button type="button" data-z="${k}" class="${k ? '' : 'on'} ltr">${esc(x)}</button>`).join('')}</div>`}

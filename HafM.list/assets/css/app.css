@@ -582,3 +582,8 @@ body.pt-open{overflow:hidden}
 .t-res{padding:5px 14px;border-radius:999px;font-weight:800;font-size:14px}
 .t-res.ok{background:var(--ok-bg);color:var(--ok)}.t-res.low{background:var(--bad-bg);color:var(--bad)}
 .kpi.teal b{color:var(--ok)}
+/* recipe product photos (transparent webp) + code badge placed on the photo's teal disk */
+.r-photo{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(60,40,20,.14))}
+.rd-art{position:relative}
+.rp-code.on-photo{right:auto;bottom:auto;min-width:0;padding:0;border-radius:50%;transform:translate(-50%,-50%) scale(1.04);background:#7ec5b2;box-shadow:none;font-size:14px;line-height:1}
+.rc-mini .r-photo{filter:none}
