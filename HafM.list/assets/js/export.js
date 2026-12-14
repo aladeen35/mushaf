@@ -201,7 +201,7 @@ async function exportReport(list, rep) {
 async function exportAll(weekStart) {
   await loadExcelJS();
   const wb = new ExcelJS.Workbook();
-  const lists = state.checklists.filter(l => !l.archived || state.reports.some(r => r.checklistId === l.id && r.weekStart === weekStart && Object.keys(r.checks).length));
+  const lists = state.checklists.filter(l => !isKnowledge(l)).filter(l => !l.archived || state.reports.some(r => r.checklistId === l.id && r.weekStart === weekStart && Object.keys(r.checks).length));
   const used = new Set(['All_Branches', 'Auditors']);
   const sheetFor = l => {
     let base = String(l.name || l.nameAr || 'List').replace(/[\\/?*\[\]:]/g, ' ').trim().slice(0, 28) || 'List', n = base, k = 2;
@@ -213,7 +213,6 @@ async function exportAll(weekStart) {
     const rep = state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart && !r.seed) || state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart) || empty(l);
     if (l.slug === 'beverage') await exportBeverage(l, rep, wb);
     else if (isTraining(l)) { if (typeof exportTrainingSheet === 'function') exportTrainingSheet(l, rep, wb, sheetFor(l)); }
-    else if (isKnowledge(l)) { if (typeof exportKnowledgeSheet === 'function') exportKnowledgeSheet(l, rep, wb, sheetFor(l)); }
     else if (isAudit(l)) { if (typeof exportFindings === 'function' && typeof findingSev === 'function') await exportFindings(l, rep, wb, sheetFor(l)); }
     else await exportGeneric(l, rep, wb, sheetFor(l));
   }

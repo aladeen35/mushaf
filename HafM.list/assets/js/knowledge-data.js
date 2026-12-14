@@ -1,34 +1,18 @@
-/* Weekly Product Knowledge (built-in list 6, kind 'knowledge').
-   An admin / list editor picks this week's products (from the recipes, shown with their photos);
-   at each branch the auditor asks the employee about every product and marks: Knows · Partly · Doesn't know (+ comment).
-   List data:  weeks: {'YYYY-MM-DD': ['hot-latte', 'iced-matcha-latte', …]}   (keys = recipe English name slug)
-   Entry statuses: {hdr: {date, time}, emp: {id, name, role}, k: [keys asked], p: {key: {v: 'ok'|'part'|'no', c}}} */
-const KNOW_PASS = 80;
+/* This week's products — information only (shown on the home page, not a separate checklist).
+   An admin / list editor picks up to KNOW_MAX products from the recipes; everyone sees them as photo icons,
+   and a tap opens the recipe card. Stored in the hidden built-in record 6 (kind 'knowledge'):
+   weeks: {'YYYY-MM-DD': ['hot-latte', 'iced-matcha-latte', …]}   (keys = recipe English name slug) */
 const KNOW_MAX = 12;
-const KNOW_OPTS = [
-  {v: 'ok', ar: 'يعرف', en: 'Knows', tone: 'ok', pts: 1},
-  {v: 'part', ar: 'جزئيًا', en: 'Partly', tone: 'fixed', pts: 0.5},
-  {v: 'no', ar: 'لا يعرف', en: 'Doesn’t know', tone: 'bad', pts: 0}
-];
-const KNOW_ROLES = [{v: 'barista', ar: 'باريستا', en: 'Barista'}, {v: 'cashier', ar: 'كاشير', en: 'Cashier'}, {v: 'sm', ar: 'مسؤول الفرع', en: 'Store in-charge'}, {v: 'other', ar: 'أخرى', en: 'Other'}];
+const KNOW_ID = 6;
+const knowList = () => getList(KNOW_ID);
 const recipeKey = r => r.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const recipeByKey = k => (typeof RECIPES !== 'undefined' ? RECIPES.find(r => recipeKey(r) === k) : null);
 /* products chosen for a week (unknown keys dropped) */
 const knowWeek = (list, ws) => (((list && list.weeks) || {})[ws] || []).filter(k => recipeByKey(k));
 /* the previous week that had a selection — offered as "copy last week" */
 const knowLastWeek = (list, ws) => Object.keys((list && list.weeks) || {}).filter(w => w < ws && knowWeek(list, w).length).sort().pop() || null;
-/* keys asked in an entry: what was saved with it, else the week's selection */
-const knowKeys = (s, list, ws) => (s && Array.isArray(s.k) && s.k.length ? s.k : knowWeek(list, ws));
-function knowScore(s, keys) {
-  const r = {total: keys.length, answered: 0, ok: 0, part: 0, no: 0, pts: 0};
-  keys.forEach(k => { const x = ((s && s.p) || {})[k]; const o = x && KNOW_OPTS.find(q => q.v === x.v); if (!o) return; r.answered++; r[o.v]++; r.pts += o.pts; });
-  r.pct = r.answered ? r.pts / r.answered * 100 : null;
-  r.passed = r.pct == null ? null : r.pct >= KNOW_PASS;
-  return r;
-}
-/* issues in a saved entry = products not fully known */
-const knowIssues = c => { const s = c && c.s; if (!s || !s.p) return 0; return Object.values(s.p).filter(x => x && (x.v === 'no' || x.v === 'part')).length; };
 const knowName = r => (r ? (lang === 'ar' ? r.ar || r.n : r.n) : '');
+
 
 /* picker sheet: choose the week's products by category, with photos. Calls onSave(keys) */
 function openKnowPicker(list, ws, onSave) {
@@ -37,8 +21,8 @@ function openKnowPicker(list, ws, onSave) {
   const cats = RECIPE_CATS.filter(c => c.id !== 'mix');
   const pool = () => RECIPES.filter(r => r.cat !== 'mix' && (cat === 'all' || r.cat === cat) && (!q || [r.n, r.ar, r.code].some(v => v && String(v).toLowerCase().includes(q))));
   let root;
-  const close = sheet(`<div class="row spread"><h3>${L('منتجات فحص هذا الأسبوع', 'This week’s products')}</h3><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
-    <p class="small muted">${esc(weekLabel(ws))} · ${L(`اختر حتى ${KNOW_MAX} منتجًا — تظهر للفاحصين كأيقونات بالصور.`, `Pick up to ${KNOW_MAX} products — auditors see them as photo icons.`)}</p>
+  const close = sheet(`<div class="row spread"><h3>${L('منتجات الأسبوع', 'Products of the week')}</h3><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
+    <p class="small muted">${esc(weekLabel(ws))} · ${L(`اختر حتى ${KNOW_MAX} منتجًا — تظهر للجميع في الصفحة الرئيسية بالصور.`, `Pick up to ${KNOW_MAX} products — everyone sees them on the home page.`)}</p>
     <div class="kp-sel" id="kpSel"></div>
     <input class="input" id="kpQ" type="search" placeholder="${L('ابحث…', 'Search…')}" style="margin-top:10px">
     <div class="rc-tabs" id="kpCats"></div>
@@ -86,45 +70,41 @@ async function saveKnowWeek(list, ws, keys) {
   save();
   return getList(list.id);
 }
-
-/* Excel: one row per branch × product (used by the week report and the all-lists workbook) */
-function exportKnowledgeSheet(list, rep, wb, name) {
-  const ws = wb.addWorksheet(name);
-  const keys = knowWeek(list, rep.weekStart);
-  ws.columns = [{width: 10}, {width: 30}, {width: 14}, {width: 22}, {width: 14}, {width: 16}, {width: 30}, {width: 14}, {width: 34}, {width: 10}, {width: 12}, {width: 20}];
-  ws.mergeCells(1, 1, 1, 12);
-  const t1 = ws.getCell('A1'); t1.value = `WEEKLY PRODUCT KNOWLEDGE – WEEK ${weekInfo(rep.weekStart).no} (${rep.weekStart})`;
-  t1.font = XL.font({size: 14, bold: true, color: {argb: 'FFFFFFFF'}}); t1.fill = XL.fill('FF3B3B3B'); t1.alignment = {horizontal: 'center', vertical: 'middle'}; ws.getRow(1).height = 28;
-  ws.mergeCells(2, 1, 2, 12);
-  ws.getCell('A2').value = `Products: ${keys.map(k => recipeByKey(k).n).join(' · ') || '—'}   ·   Pass mark ${KNOW_PASS}%`;
-  ws.getCell('A2').font = XL.font({italic: true});
-  const H = ['Code', 'Branch', 'City', 'Employee', 'Employee ID', 'Position', 'Product', 'Answer', 'Comment', 'Score %', 'Result', 'Auditor'];
-  H.forEach((h, i) => { const c = ws.getCell(4, i + 1); c.value = h; c.font = XL.font({bold: true, color: {argb: 'FFFFFFFF'}}); c.fill = XL.fill('FF3B3B3B'); c.border = XL.border; c.alignment = {horizontal: 'center', vertical: 'middle', wrapText: true}; });
-  const FILL = {ok: 'FFE3F3EE', part: 'FFFFEB9C', no: 'FFFFC7CE'};
-  let r = 5;
-  Object.entries(rep.checks).forEach(([no, c]) => {
-    const b = branchByNo(no); if (!b || !c.s) return;
-    const ks = knowKeys(c.s, list, rep.weekStart), sc = knowScore(c.s, ks), e = c.s.emp || {};
-    const role = KNOW_ROLES.find(x => x.v === e.role);
-    ks.forEach((k, j) => {
-      const x = (c.s.p || {})[k] || {}, o = KNOW_OPTS.find(q => q.v === x.v), rc = recipeByKey(k);
-      [b.code, b.name, b.cityEn, e.name || '', e.id || '', role ? role.en : '', rc ? rc.n : k, o ? o.en : '—', x.c || '',
-        j ? '' : (sc.pct == null ? '' : sc.pct / 100), j ? '' : (sc.passed == null ? '' : sc.passed ? 'PASSED' : 'FAILED'), c.auditor || ''].forEach((v, i) => {
-        const cell = ws.getCell(r, i + 1); cell.value = v; cell.border = XL.border;
-        if (i === 7 && o) { cell.fill = XL.fill(FILL[o.v]); cell.alignment = {horizontal: 'center'}; }
-        if (i === 8) cell.alignment = {wrapText: true, vertical: 'top'};
-        if (i === 9 && v !== '') { cell.numFmt = '0%'; cell.alignment = {horizontal: 'center'}; }
-        if (i === 10 && v) { cell.font = XL.font({bold: true}); cell.fill = XL.fill(sc.passed ? 'FFE3F3EE' : 'FFFFC7CE'); cell.alignment = {horizontal: 'center'}; }
-      });
-      r++;
-    });
+/* one recipe: big picture, the size switch, one clear line per ingredient (used by the learn page and the home page) */
+function openRecipeCard(r) {
+  let z = 0;
+  const plain = /^(Batch|Portion|Bottle|Box|—)$/.test(r.sizes[0]) && r.sizes.length === 1;
+  sheet(`<div class="row spread"><span></span><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
+    <div class="rd-hero"><span class="rd-art">${recipeArt(r)}${recipePhoto(r) ? recipeBadge(r, esc) : ''}</span>
+      <h2>${esc(knowName(r))}</h2>${lang === 'ar' ? `<div class="muted ltr">${esc(r.n)}</div>` : ''}
+      <div class="rd-chips">${r.code ? `<span class="rd-chip teal">${L('كود الكوب', 'Cup code')} <b class="ltr">${esc(r.code)}</b></span>` : ''}${r.time ? `<span class="rd-chip">${ic('clock')} <b class="ltr">${esc(r.time)}</b></span>` : ''}</div></div>
+    ${plain ? '' : `<div class="rd-sizes" role="tablist">${r.sizes.map((x, k) => `<button type="button" data-z="${k}" class="${k ? '' : 'on'} ltr">${esc(x)}</button>`).join('')}</div>`}
+    <div class="rd-list ltr" id="rdList"></div>
+    ${(r.notes || []).length ? `<div class="rd-notes ltr">${r.notes.map(x => `<span>${ic('alert')} ${esc(x)}</span>`).join('')}</div>` : ''}
+    ${r.serve ? `<h3 style="margin:16px 2px 8px">${L('معيار التقديم', 'Serving standard')}</h3><div class="rd-list ltr">${r.serve.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div>` : ''}`,
+  root => {
+    const draw = () => { $('#rdList', root).innerHTML = r.rows.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(String(x[1 + z] != null ? x[1 + z] : x[1]))}</b></div>`).join(''); };
+    $$('[data-z]', root).forEach(b => b.addEventListener('click', () => { z = +b.dataset.z; $$('[data-z]', root).forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+    draw();
   });
-  ws.views = [{state: 'frozen', ySplit: 4}];
-  ws.autoFilter = {from: 'A4', to: 'L4'};
 }
-async function downloadKnowledgeWeek(list, rep) {
-  await loadExcelJS();
-  const wb = new ExcelJS.Workbook();
-  exportKnowledgeSheet(list, rep, wb, 'Product Knowledge');
-  await downloadWorkbook(wb, `Product_Knowledge_W${weekInfo(rep.weekStart).no}_${rep.weekStart}.xlsx`);
+/* home-page card: this week's products as photo icons (tap = recipe); editors pick / change them */
+function knowWeekCard() {
+  const l = knowList(); if (!l || typeof RECIPES === 'undefined') return '';
+  const ws = currentWeekStart(), ks = knowWeek(l, ws), ed = canEditLists();
+  if (!ks.length && !ed) return '';
+  return `<section class="card kn-week" id="knWeek">
+    <div class="row spread"><div><h3>${ic('star')} ${L('منتجات الأسبوع', 'Products of the week')}</h3>
+      <p class="small muted">${L('للمراجعة ومعرفة الموظفين — المس المنتج لعرض وصفته', 'For staff knowledge — tap a product for its recipe')}</p></div>
+      ${ed ? `<button class="btn sm ${ks.length ? 'ghost' : 'primary'}" id="knPick" type="button">${ic('edit')} ${ks.length ? t('edit') : L('اختيار', 'Pick')}</button>` : ''}</div>
+    ${ks.length ? `<div class="kn-strip">${ks.map(k => { const r = recipeByKey(k); return `<button type="button" class="kn-mini" data-kr="${esc(k)}"><span class="kn-art">${recipeArt(r)}</span><b>${esc(knowName(r))}</b></button>`; }).join('')}</div>`
+      : `<p class="small muted" style="margin-top:8px">${L('لم تُحدَّد بعد — اختر منتجات هذا الأسبوع لتظهر للجميع.', 'Not set yet — pick this week’s products so everyone sees them.')}</p>`}
+  </section>`;
+}
+function bindKnowWeekCard(rerender) {
+  $$('[data-kr]').forEach(b => b.addEventListener('click', () => { const r = recipeByKey(b.dataset.kr); if (r) openRecipeCard(r); }));
+  const p = $('#knPick');
+  if (p) p.addEventListener('click', () => openKnowPicker(knowList(), currentWeekStart(), async ks => {
+    await saveKnowWeek(knowList(), currentWeekStart(), ks); toast(L('حُفظت منتجات الأسبوع', 'Products of the week saved')); rerender();
+  }));
 }

@@ -215,9 +215,8 @@
 - Recipes without a photo fall back to the drawn SVG (`recipeArt`). To add a photo: drop the webp in the folder and add its name + disk position to `PHOTO`.
 - Training pass mark: `TRAIN_PASS = 80` in `training-data.js` (Passed / Failed on the page, reports and Excel).
 
-## Weekly Product Knowledge (v21, list 6)
-- `knowledge-data.js`: picker (`openKnowPicker`), `saveKnowWeek`, score (`knowScore`: Knows 1 · Partly ½ · Doesn't know 0, pass ≥ 80%), Excel (`exportKnowledgeSheet`, `downloadKnowledgeWeek`).
-- The week's products live in the list: `weeks: {'YYYY-MM-DD': [recipe keys]}` — admins and list editors pick them on `list.html?id=6`.
-- `knowledge.html?list=6&branch=N`: employee name / ID / position, products as photo icons, tap → Knows / Partly / Doesn't know + comment + reference recipe.
-- Report: `reports.html?list=6` (by product, branches lowest first, week Excel). SQL: `supabase/hafm_knowledge.sql` (applied).
-- Product photos now come from the menu page saved by the user (clean transparent images, no price badge); a few remain cut from app screenshots.
+## Products of the week (v22) — information only
+- Home page card «منتجات الأسبوع»: this week's products as photo icons; a tap opens the recipe card (`openRecipeCard`, shared with the learn page).
+- Admins and list editors pick up to 12 products (`openKnowPicker`, «copy last week»); everyone else only sees them.
+- Stored in the hidden built-in record 6 (kind 'knowledge'): `weeks: {'YYYY-MM-DD': [recipe keys]}`. It is not a checklist: hidden from home lists, reports, admin, Excel. SQL: `supabase/hafm_knowledge.sql`.
+- Product photos come from the menu page saved by the user (clean transparent images); a few remain cut from app screenshots.

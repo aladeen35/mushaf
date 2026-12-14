@@ -1,7 +1,6 @@
--- HafM.list — Weekly Product Knowledge (built-in list 6, kind 'knowledge').
+-- HafM.list — Products of the week (built-in record 6, kind 'knowledge') — information shown on the home page, not a checklist.
 -- The list keeps each week's chosen products: data.weeks = {'YYYY-MM-DD': ['hot-latte', …]} (recipe keys).
 -- Admins AND list editors may save it (to pick the week's products); its type, slug and lock are forced.
--- Entries use the usual hafm_entries row; statuses = {hdr, emp: {id, name, role}, k: [keys], p: {key: {v: ok|part|no, c}}}.
 create or replace function public.hafm_save_checklist(p_token uuid, p_list jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare e text := hafm_session_email(p_token); r text := hafm_role_of(e); v_id bigint; v_data jsonb; old jsonb;
@@ -45,7 +44,7 @@ begin
 end $$;
 
 insert into public.hafm_checklists(id, data, updated_by) values
-(6, '{"id":6,"name":"Weekly Product Knowledge","nameAr":"معرفة المنتجات الأسبوعية","kind":"knowledge","slug":"knowledge","icon":"star","tone":"teal","locked":true,"items":[],"weeks":{}}', 'setup')
+(6, '{"id":6,"name":"Products of the week","nameAr":"منتجات الأسبوع","kind":"knowledge","slug":"knowledge","icon":"star","tone":"teal","locked":true,"items":[],"weeks":{}}', 'setup')
 on conflict (id) do nothing;
 
 grant execute on function public.hafm_save_checklist(uuid, jsonb), public.hafm_delete_checklist(uuid, bigint) to anon, authenticated;
