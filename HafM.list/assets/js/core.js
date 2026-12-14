@@ -212,7 +212,7 @@ function defaultChecklists() {
      sites:[{no:901, name:'Riyadh Warehouse', nameAr:'مستودع الرياض', cityEn:'Riyadh', cityAr:'الرياض'}]},
     {id:4, name:'Branch Quality Inspection', nameAr:'الفحص الشامل للفروع بالصور', kind:'audit', scope:'branches', slug:'branch-inspection', icon:'shield', tone:'teal', locked:true, items:[]},
     {id:5, name:'Training Efficiency', nameAr:'كفاءة التدريب', kind:'training', slug:'training', icon:'users', tone:'havan', locked:true, items:[]},
-    {id:6, name:'Weekly Product Knowledge', nameAr:'معرفة المنتجات الأسبوعية', kind:'knowledge', slug:'knowledge', icon:'star', tone:'teal', locked:true, items:[], weeks:{}}
+    {id:6, name:'Products of the week', nameAr:'منتجات الأسبوع', kind:'knowledge', slug:'knowledge', icon:'star', tone:'teal', locked:true, items:[], weeks:{}}
   ];
 }
 function seedBeverageReport(list) {
@@ -305,7 +305,7 @@ function save() {
 }
 window.addEventListener('storage', e => { if (e.key === LS_KEY && e.newValue) { try { state = JSON.parse(e.newValue); } catch (x) {} } });
 
-const activeLists = () => state.checklists.filter(l => !l.archived);
+const activeLists = () => state.checklists.filter(l => !l.archived && l.kind !== 'knowledge');
 const getList = id => state.checklists.find(l => l.id === +id);
 function ensureCurrentWeek(listId) {
   const ws = currentWeekStart();
@@ -323,15 +323,14 @@ const isKnowledge = l => !!l && l.kind === 'knowledge';
 const usesItems = l => !!l && !isAudit(l) && !isTraining(l) && !isKnowledge(l);
 /* issues in one entry, whatever the list type: findings (photo inspections), gap/negligence areas (training), or "Not fixed" items */
 const entryIssues = (l, c) => (isAudit(l) ? findingsOf(c).length : isTraining(l) ? (typeof trainIssues === 'function' ? trainIssues(c) : 0)
-  : isKnowledge(l) ? Object.values((c && c.s && c.s.p) || {}).filter(x => x && (x.v === 'no' || x.v === 'part')).length
   : Object.values((c && c.s) || {}).filter(s => statusKey(s) === 'bad').length);
-const entryPage = l => (isAudit(l) ? 'inspect.html' : isTraining(l) ? 'training.html' : isKnowledge(l) ? 'knowledge.html' : 'entry.html');
+const entryPage = l => (isAudit(l) ? 'inspect.html' : isTraining(l) ? 'training.html' : 'entry.html');
 const siteToLoc = x => Object.assign({code: '', manager: '', regionEn: '', regionAr: '', cityEn: 'Riyadh', cityAr: 'الرياض', aliasAr: x.nameAr || '', checks: {}, remarks: null}, x, {no: +x.no, warehouse: true});
 const locsOf = l => (l && l.scope === 'warehouse' ? (l.sites || []).map(siteToLoc) : BRANCHES);
 const locByNo = (l, no) => locsOf(l).find(b => b.no === +no);
 const totalOf = l => locsOf(l).length;
 const findingsOf = c => (c && c.s && Array.isArray(c.s.f) ? c.s.f : []);
-const kindName = l => (isKnowledge(l) ? L('فحص معرفة أسبوعي', 'Weekly knowledge check') : isTraining(l) ? L('تقييم كفاءة التدريب', 'Training audit') : isAudit(l) ? (l.scope === 'warehouse' ? L('فحص مستودع', 'Warehouse check') : L('فحص بالصور', 'Photo inspection')) : l.kind === 'fixed' ? t('fixed') : t('survey'));
+const kindName = l => (isTraining(l) ? L('تقييم كفاءة التدريب', 'Training audit') : isAudit(l) ? (l.scope === 'warehouse' ? L('فحص مستودع', 'Warehouse check') : L('فحص بالصور', 'Photo inspection')) : l.kind === 'fixed' ? t('fixed') : t('survey'));
 const reportsOf = listId => state.reports.filter(r => r.checklistId === listId).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
 const doneCount = rep => { const l = getList(rep.checklistId); return Object.keys(rep.checks).filter(no => (l ? locByNo(l, no) : branchByNo(no))).length; }; // deleted branches do not count
 function cities() {
