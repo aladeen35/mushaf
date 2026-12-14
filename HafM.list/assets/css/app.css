@@ -578,3 +578,7 @@ body.pt-open{overflow:hidden}
 .rd-notes span{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:#fff6e2;color:#7a5a1e;font-size:13px;font-weight:700}
 .rd-notes .ic{width:15px;height:15px;flex:none}
 .rc-art svg,.rp-art svg,.rd-art svg,.rc-mini svg{direction:ltr;unicode-bidi:isolate}
+/* training pass / fail (pass mark 80%) */
+.t-res{padding:5px 14px;border-radius:999px;font-weight:800;font-size:14px}
+.t-res.ok{background:var(--ok-bg);color:var(--ok)}.t-res.low{background:var(--bad-bg);color:var(--bad)}
+.kpi.teal b{color:var(--ok)}

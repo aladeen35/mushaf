@@ -54,5 +54,8 @@ function trainScore(s, deptId) {
   r.negPct = r.alloc ? r.neg / r.alloc * 100 : 0;
   return r;
 }
+/* pass mark agreed with Quality: 80% and above = Passed */
+const TRAIN_PASS = 80;
+const trainPassed = pct => (pct == null ? null : pct >= TRAIN_PASS);
 /* number of areas with a gap or negligence in a visit */
 const trainIssues = c => { const s = c && c.s; if (!s || !s.a) return 0; return Object.entries(s.a).filter(([id, x]) => (s.d || []).includes(id.split('.')[0]) && x && (x.kg === 'yes' || x.ng === 'yes')).length; };

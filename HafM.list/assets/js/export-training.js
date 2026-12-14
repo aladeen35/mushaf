@@ -40,11 +40,13 @@ function trainingSheet(ws, list, b, c, weekStart) {
   });
   if (totals.length) {
     const sum = col => totals.map(x => col + x).join(',');
-    ['', 'Total Score', 'Training Gap', 'Negligence'].forEach((h, i) => { if (h) head(r, 3 + i, h); });
+    ['', 'Total Score', 'Training Gap', 'Negligence', `Result (pass ≥ ${TRAIN_PASS}%)`].forEach((h, i) => { if (h) head(r, 3 + i, h); });
     cell(r + 1, 3, 'All departments', {font: XL.font({bold: true}), border: XL.border});
     cell(r + 1, 4, {formula: `IF(SUM(${sum('D')})=0,0,SUM(${sum('E')})/SUM(${sum('D')}))`}, {numFmt: '0%', font: XL.font({bold: true, size: 13}), fill: XL.fill(TX.tealL), border: XL.border, alignment: {horizontal: 'center'}});
     cell(r + 1, 5, {formula: `IF(SUM(${sum('D')})=0,0,SUM(${sum('F')})/SUM(${sum('D')}))`}, {numFmt: '0%', font: XL.font({bold: true, size: 13}), fill: XL.fill(TX.amber), border: XL.border, alignment: {horizontal: 'center'}});
     cell(r + 1, 6, {formula: `IF(SUM(${sum('D')})=0,0,SUM(${sum('G')})/SUM(${sum('D')}))`}, {numFmt: '0%', font: XL.font({bold: true, size: 13}), fill: XL.fill(TX.red), border: XL.border, alignment: {horizontal: 'center'}});
+    const ok = trainPassed(trainScore(c.s).pct);
+    cell(r + 1, 7, {formula: `IF(SUM(${sum('D')})=0,"",IF(D${r + 1}>=${TRAIN_PASS / 100},"PASSED","FAILED"))`}, {font: XL.font({bold: true, size: 13}), fill: XL.fill(ok ? TX.tealL : TX.red), border: XL.border, alignment: {horizontal: 'center'}});
     r += 3;
   }
   if (c.remarks) { cell(r, 2, 'Remarks', {font: XL.font({bold: true})}); ws.mergeCells(r, 3, r, 8); cell(r, 3, c.remarks, {alignment: {wrapText: true}}); }
@@ -73,11 +75,11 @@ async function downloadTrainingWeek(list, rep) {
 /* summary: one row per branch × department (also used inside the all-lists workbook) */
 function exportTrainingSheet(list, rep, wb, name) {
   const ws = wb.addWorksheet(name);
-  ws.columns = [{width: 10}, {width: 30}, {width: 16}, {width: 26}, {width: 14}, {width: 22}, {width: 12}, {width: 12}, {width: 12}, {width: 12}, {width: 20}];
-  ws.mergeCells(1, 1, 1, 11);
+  ws.columns = [{width: 10}, {width: 30}, {width: 16}, {width: 26}, {width: 14}, {width: 22}, {width: 12}, {width: 12}, {width: 12}, {width: 12}, {width: 20}, {width: 10}, {width: 12}];
+  ws.mergeCells(1, 1, 1, 13);
   const t1 = ws.getCell('A1'); t1.value = `TRAINING EFFICIENCY – WEEK ${weekInfo(rep.weekStart).no} (${rep.weekStart})`;
   t1.font = XL.font({size: 14, bold: true, color: {argb: 'FFFFFFFF'}}); t1.fill = XL.fill(TX.dark); t1.alignment = {horizontal: 'center', vertical: 'middle'}; ws.getRow(1).height = 28;
-  const H = ['Code', 'Branch', 'City', 'Department', 'Employee ID', 'Employee name', 'Allocated', 'Score', 'Training Gap', 'Negligence', 'Auditor'];
+  const H = ['Code', 'Branch', 'City', 'Department', 'Employee ID', 'Employee name', 'Allocated', 'Score', 'Training Gap', 'Negligence', 'Auditor', 'Score %', `Result (≥${TRAIN_PASS}%)`];
   H.forEach((h, i) => { const c = ws.getCell(3, i + 1); c.value = h; c.font = XL.font({bold: true, color: {argb: 'FFFFFFFF'}}); c.fill = XL.fill(TX.dark); c.border = XL.border; c.alignment = {horizontal: 'center', vertical: 'middle', wrapText: true}; });
   let r = 4;
   Object.entries(rep.checks).forEach(([no, c]) => {
@@ -88,6 +90,9 @@ function exportTrainingSheet(list, rep, wb, name) {
         const x = ws.getCell(r, j + 1); x.value = v; x.border = XL.border; if (j >= 6 && j <= 9) x.alignment = {horizontal: 'center'};
         if (j === 8 && v) x.fill = XL.fill(TX.amber); if (j === 9 && v) x.fill = XL.fill(TX.red);
       });
+      const p = ws.getCell(r, 12); p.value = {formula: `IF(G${r}=0,"",H${r}/G${r})`}; p.numFmt = '0%'; p.border = XL.border; p.alignment = {horizontal: 'center'};
+      const q = ws.getCell(r, 13); q.value = {formula: `IF(G${r}=0,"",IF(H${r}/G${r}>=${TRAIN_PASS / 100},"PASSED","FAILED"))`}; q.border = XL.border; q.alignment = {horizontal: 'center'}; q.font = XL.font({bold: true});
+      if (sc.alloc) q.fill = XL.fill(trainPassed(sc.pct) ? TX.tealL : TX.red);
       r++;
     });
   });
@@ -98,5 +103,5 @@ function exportTrainingSheet(list, rep, wb, name) {
     ['H', 'I', 'J'].forEach(col => { const x = ws.getCell(`${col}${r + 1}`); x.value = {formula: `IF(G${r}=0,0,${col}${r}/G${r})`}; x.numFmt = '0%'; x.font = XL.font({bold: true}); x.alignment = {horizontal: 'center'}; });
   }
   ws.views = [{state: 'frozen', ySplit: 3}];
-  ws.autoFilter = {from: 'A3', to: 'K3'};
+  ws.autoFilter = {from: 'A3', to: 'M3'};
 }
