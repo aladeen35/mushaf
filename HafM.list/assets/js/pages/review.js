@@ -48,47 +48,60 @@ hafmBoot(function () {
   $$('#seg button').forEach(b => b.addEventListener('click', () => { level = b.dataset.l; $$('#seg button').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
   draw();
 
-  /* ---------- recipes (RECIPES_2026.xlsx): category chips, search, size switch, one card per recipe ---------- */
-  let rcat = 'all', rq = '';
+  /* ---------- recipes (RECIPES_2026.xlsx) — styled like the ordering app: category circles → product grid → recipe card ---------- */
+  let rcat = null, rq = '';
   const rec = $('#tabRecipes');
-  rec.innerHTML = `
-    <div class="card recipe-hero">
-      <div class="row spread"><div><span class="badge teal">${L('دليل الوصفات 2026', 'Recipes guide 2026')}</span>
-        <h2 style="margin-top:8px">${L('وصفات هاف مليون', 'Half Million recipes')}</h2>
-        <p class="small muted">${L('الكميات، كود الكوب، وقت التحضير — كما في ملف الوصفات المعتمد.', 'Quantities, cup code and preparation time — as in the approved recipes file.')}</p></div>
-        <span class="recipe-big">☕</span></div>
-    </div>
-    <div class="search-box">${ic('search')}<input class="input" id="rq" type="search" placeholder="${L('ابحث باسم المشروب أو المكوّن أو الكود…', 'Search by drink, ingredient or code…')}"></div>
-    <div class="seg" id="rseg"><button class="on" data-c="all" type="button">${t('all')} ${RECIPES.length}</button>${RECIPE_CATS.map(c => `<button data-c="${c.id}" type="button">${c.icon} ${esc(lang === 'ar' ? c.ar : c.en)} ${RECIPES.filter(r => r.cat === c.id).length}</button>`).join('')}</div>
-    <p class="small muted" id="rcount"></p>
-    <div id="recipes"></div>`;
-  const hit = r => !rq || [r.n, r.ar, r.code, ...r.rows.map(x => x[0]), ...(r.notes || [])].some(v => v && String(v).toLowerCase().includes(rq));
-  const card = r => {
-    const multi = r.sizes.length > 1;
-    return `<article class="recipe">
-      <div class="recipe-head">
-        <div class="grow"><h3 class="ltr">${esc(r.n)}</h3>${lang === 'ar' && r.ar ? `<div class="small muted">${esc(r.ar)}</div>` : ''}</div>
-        ${r.code ? `<span class="cup-code" title="${L('كود الكوب', 'Cup code')}"><small>${L('كود', 'Code')}</small>${esc(r.code)}</span>` : ''}
-      </div>
-      <div class="recipe-tbl ltr" style="--cols:${r.sizes.length}">
-        ${multi || !/^(Batch|Portion|Bottle|Box|—)$/.test(r.sizes[0]) ? `<div class="rt-h"><span></span>${r.sizes.map(z => `<b>${esc(z)}</b>`).join('')}</div>` : ''}
-        ${r.rows.map(x => `<div class="rt-r"><span>${esc(x[0])}</span>${x.slice(1).map(v => `<b>${esc(String(v))}</b>`).join('')}</div>`).join('')}
-      </div>
-      ${r.serve ? `<details class="recipe-more"><summary>${L('معيار التقديم (الكارتون)', 'Serving standard (carry bag)')}</summary><div class="recipe-tbl ltr" style="--cols:1">${r.serve.map(x => `<div class="rt-r"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div></details>` : ''}
-      ${(r.notes || []).length ? `<ul class="recipe-notes ltr">${r.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      ${r.time ? `<div class="recipe-time">${ic('clock')} ${L('متوسط وقت التحضير', 'Avg preparation time')}: <b class="ltr">${esc(r.time)}</b></div>` : ''}
-    </article>`;
-  };
+  const catName = c => (lang === 'ar' ? c.ar : c.en);
+  const rName = r => (lang === 'ar' ? r.ar || r.n : r.n);
+  const tile = r => `<button type="button" class="rp" data-r="${RECIPES.indexOf(r)}">
+      <span class="rp-art">${recipeArt(r)}${r.code ? `<span class="rp-code ltr">${esc(r.code)}</span>` : ''}</span>
+      <b>${esc(rName(r))}</b>${lang === 'ar' ? `<small class="ltr">${esc(r.n)}</small>` : ''}</button>`;
   function drawRecipes() {
-    const arr = RECIPES.filter(r => (rcat === 'all' || r.cat === rcat) && hit(r));
-    $('#rcount').textContent = `${arr.length} / ${RECIPES.length}`;
-    $('#recipes').innerHTML = arr.length ? RECIPE_CATS.filter(c => arr.some(r => r.cat === c.id)).map(c => `
-      <h3 class="recipe-cat">${c.icon} ${esc(lang === 'ar' ? c.ar : c.en)}</h3>
-      <div class="recipe-grid">${arr.filter(r => r.cat === c.id).map(card).join('')}</div>`).join('')
-      : `<div class="empty">${ic('search')}<b>${t('noResults')}</b></div>`;
+    const list = rq ? RECIPES.filter(r => [r.n, r.ar, r.code, ...r.rows.map(x => x[0])].some(v => v && String(v).toLowerCase().includes(rq))) : null;
+    let body;
+    if (list) {
+      body = `<p class="small muted" style="margin:6px 4px">${list.length} ${L('نتيجة', 'result(s)')}</p>
+        <div class="rp-grid">${list.map(tile).join('')}</div>${list.length ? '' : `<div class="empty">${ic('search')}<b>${t('noResults')}</b></div>`}`;
+    } else if (!rcat) {
+      body = `<div class="rc-grid">${RECIPE_CATS.map(c => `<button type="button" class="rc" data-cat="${c.id}">
+        <span class="rc-circle">${recipeCatArt(c.id)}</span><b>${esc(catName(c))}</b><small>${RECIPES.filter(r => r.cat === c.id).length} ${L('صنف', 'items')}</small></button>`).join('')}</div>`;
+    } else {
+      const c = RECIPE_CATS.find(x => x.id === rcat);
+      body = `<div class="rc-tabs" id="rcTabs">${RECIPE_CATS.map(x => `<button type="button" data-cat="${x.id}" class="${x.id === rcat ? 'on' : ''}"><span class="rc-mini">${recipeArt(RECIPES.find(r => r.cat === x.id))}</span>${esc(catName(x))}</button>`).join('')}</div>
+        <div class="rc-title"><h2>${esc(catName(c))}</h2><i></i></div>
+        <div class="rp-grid">${RECIPES.filter(r => r.cat === rcat).map(tile).join('')}</div>`;
+    }
+    rec.innerHTML = `
+      <div class="rc-top">
+        ${rcat && !rq ? `<button type="button" class="icon-btn" id="rcBack" aria-label="${t('back')}">${ic('back', 'flip-ltr')}</button>` : ''}
+        <div class="search-box grow" style="margin:0">${ic('search')}<input class="input" id="rq" type="search" value="${esc(rq)}" placeholder="${L('ابحث عن مشروب أو مكوّن أو كود…', 'Search a drink, ingredient or code…')}"></div>
+      </div>
+      ${!rcat && !rq ? `<p class="small muted" style="margin:10px 4px 4px">${L('وصفات هاف مليون 2026 — المس الصنف لعرض الكميات.', 'Half Million recipes 2026 — tap an item to see the quantities.')}</p>` : ''}
+      ${body}`;
+    const q = $('#rq'); q.addEventListener('input', e => { rq = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; drawRecipes(); const n = $('#rq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} });
+    $$('[data-cat]', rec).forEach(b => b.addEventListener('click', () => { rcat = b.dataset.cat; drawRecipes(); if (b.classList.contains('rc')) window.scrollTo(0, 0); }));
+    if ($('#rcBack')) $('#rcBack').addEventListener('click', () => { rcat = null; drawRecipes(); });
+    $$('[data-r]', rec).forEach(b => b.addEventListener('click', () => openRecipe(RECIPES[+b.dataset.r])));
+    const on = $('#rcTabs .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
   }
-  $('#rq').addEventListener('input', e => { rq = e.target.value.trim().toLowerCase(); drawRecipes(); });
-  $$('#rseg button').forEach(b => b.addEventListener('click', () => { rcat = b.dataset.c; $$('#rseg button').forEach(x => x.classList.toggle('on', x === b)); drawRecipes(); }));
+  /* one recipe: big picture, the size switch, one clear line per ingredient */
+  function openRecipe(r) {
+    let z = 0;
+    const plain = /^(Batch|Portion|Bottle|Box|—)$/.test(r.sizes[0]) && r.sizes.length === 1;
+    sheet(`<div class="row spread"><span></span><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
+      <div class="rd-hero"><span class="rd-art">${recipeArt(r)}</span>
+        <h2>${esc(rName(r))}</h2>${lang === 'ar' ? `<div class="muted ltr">${esc(r.n)}</div>` : ''}
+        <div class="rd-chips">${r.code ? `<span class="rd-chip teal">${L('كود الكوب', 'Cup code')} <b class="ltr">${esc(r.code)}</b></span>` : ''}${r.time ? `<span class="rd-chip">${ic('clock')} <b class="ltr">${esc(r.time)}</b></span>` : ''}</div></div>
+      ${plain ? '' : `<div class="rd-sizes" role="tablist">${r.sizes.map((x, k) => `<button type="button" data-z="${k}" class="${k ? '' : 'on'} ltr">${esc(x)}</button>`).join('')}</div>`}
+      <div class="rd-list ltr" id="rdList"></div>
+      ${(r.notes || []).length ? `<div class="rd-notes ltr">${r.notes.map(x => `<span>${ic('alert')} ${esc(x)}</span>`).join('')}</div>` : ''}
+      ${r.serve ? `<h3 style="margin:16px 2px 8px">${L('معيار التقديم', 'Serving standard')}</h3><div class="rd-list ltr">${r.serve.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div>` : ''}`,
+    root => {
+      const draw = () => { $('#rdList', root).innerHTML = r.rows.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(String(x[1 + z] != null ? x[1 + z] : x[1]))}</b></div>`).join(''); };
+      $$('[data-z]', root).forEach(b => b.addEventListener('click', () => { z = +b.dataset.z; $$('[data-z]', root).forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+      draw();
+    });
+  }
   drawRecipes();
   $$('.learn-tabs button').forEach(b => b.addEventListener('click', () => {
     const tb = b.dataset.tab; $$('.learn-tabs button').forEach(x => x.classList.toggle('on', x === b));
