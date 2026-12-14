@@ -187,3 +187,24 @@
 - **Each row:** opens to show its items, with a link to the entry.
 - The filters stay when changing the week, and the item filter resets when changing the list.
 - Service worker: `hafm-list-v15`.
+
+## Recipes (learn page → "Recipes" tab)
+- **Data:** `assets/js/recipes-data.js`, taken from RECIPES_2026.xlsx, sheet "Recipes 2026", values exactly as written in the file.
+  - 53 recipes in 7 groups: hot, iced, mixes, ice cream, bottled, desserts, boxes.
+- **Each card shows:** cup code, a table of sizes × ingredients, average preparation time, notes (holding time / shelf life), and the serving standard for boxes.
+- Search by name / ingredient / code, and filter by group. `review.html?tab=recipes` opens the tab directly.
+
+## Training Efficiency (built-in list 5, kind `training`)
+- **Questions:** `assets/js/training-data.js`, questions only, from Training_Efficiency_Audit_May_2026.xlsx.
+  - Cleaner: 4 areas. Cashier: 7. Barista: 8. Store In-Charge (SM/TL): 9.
+- **Page:** `training.html`.
+  1. Choose the departments (optional, several allowed).
+  2. Each department (collapsible): employee ID + name, then for each area Knowledge Gap Yes/No + Negligence Yes/No, with comment and photos (camera / gallery / editor).
+- **Scoring (as in the file):** each area = 3 points. No gap and no negligence = 3; otherwise 0, and the 3 points go to Training Gap and/or Negligence.
+  - Percentages = points ÷ allocated. Only answered areas count.
+- **Excel (export-training.js):**
+  - One visit: one table per department (SN, Area, Allocated, Inspections score, Training Gap, Negligence, Deviation Remarks), with SUM and % rows, then the overall Total Score / Gap / Negligence.
+  - The week: a summary sheet plus one sheet per branch. The all-lists workbook includes the summary sheet.
+- **Reports:** KPIs, by department, areas with most gaps, branches (lowest score first), and branches not audited.
+- **Server** (`supabase/hafm_training.sql`, applied): row 5 is seeded, and `hafm_save_checklist` keeps its type. Only an admin can edit it.
+- Service worker: `hafm-list-v17`.

@@ -212,6 +212,7 @@ async function exportAll(weekStart) {
   for (const l of lists) {
     const rep = state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart && !r.seed) || state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart) || empty(l);
     if (l.slug === 'beverage') await exportBeverage(l, rep, wb);
+    else if (isTraining(l)) { if (typeof exportTrainingSheet === 'function') exportTrainingSheet(l, rep, wb, sheetFor(l)); }
     else if (isAudit(l)) { if (typeof exportFindings === 'function' && typeof findingSev === 'function') await exportFindings(l, rep, wb, sheetFor(l)); }
     else await exportGeneric(l, rep, wb, sheetFor(l));
   }
@@ -229,7 +230,7 @@ async function exportAll(weekStart) {
   lists.forEach((l, li) => state.reports.filter(r => r.checklistId === l.id && r.weekStart === weekStart).forEach(r => Object.entries(r.checks).filter(([no]) => locByNo(l, no)).map(([, c]) => c).forEach(c => {
     const key = c.email || c.auditor || 'Original file';
     const a = by[key] || (by[key] = {name: c.auditor || 'Original file', email: c.email || '', n: lists.map(() => 0), bad: 0});
-    a.n[li]++; if (findingsOf(c).length || Object.values(c.s || {}).some(v => statusKey(v) === 'bad')) a.bad++;
+    a.n[li]++; if (entryIssues(l, c) || Object.values(c.s || {}).some(v => statusKey(v) === 'bad')) a.bad++;
   })));
   Object.values(by).sort((a, b) => b.n.reduce((x, y) => x + y, 0) - a.n.reduce((x, y) => x + y, 0)).forEach((a, i) => {
     const row = [a.name, a.email, ...a.n, a.n.reduce((x, y) => x + y, 0), a.bad];
