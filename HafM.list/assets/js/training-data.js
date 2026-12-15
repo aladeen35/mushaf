@@ -1,6 +1,6 @@
 /* Training Efficiency — departments and areas, taken from "Training_Efficiency_Audit_May_2026.xlsx" (questions only).
    Every area gets two Yes / No questions: "Knowledge Gap" (training gap) and "Negligence", + optional comment and photos.
-   Each area is worth 3 points (Allocated Score), as in the file: no gap and no negligence → 3 (Inspection score). */
+   Each area is worth 2 points (Allocated Score): no gap and no negligence → 2 (Inspection score). */
 const TRAINING_DEPTS = [
   {id: 'cleaner', en: 'Cleaner', ar: 'عامل النظافة', icon: '🧽', areas: [
     ['dine-in', 'DINE -IN-AREA CLEANLINESS', 'نظافة منطقة الجلوس'],
@@ -35,7 +35,7 @@ const TRAINING_DEPTS = [
     ['manpower', 'STORE MANPOWER AND REFLECTED POINT ON CUSTOMER SRVICE', 'القوى العاملة وأثرها على خدمة العملاء'],
     ['inventory', 'INVENTORY SYSTEM', 'نظام المخزون']]}
 ].map(d => Object.assign(d, {areas: d.areas.map(([k, en, ar]) => ({id: d.id + '.' + k, en, ar}))}));
-const TRAIN_PTS = 3;
+const TRAIN_PTS = 2;
 const trainDept = id => TRAINING_DEPTS.find(d => d.id === id) || null;
 /* score of one visit (or one department of it): only answered areas count */
 function trainScore(s, deptId) {
