@@ -28,7 +28,6 @@ const RECIPES = [
   // ---------- iced ----------
   {cat: 'iced', n: 'Iced Signature', ar: 'سيجنتشر بارد', code: 'S', sizes: ['12 oz', '16 oz'], rows: [['Signature Mixture', '200G', '310G'], ['Ice', ICE5, ICE8], ['Espresso', SHOT2, SHOT3]], time: '1.30 min / 2 min'},
   {cat: 'iced', n: 'Iced Hibiscus', ar: 'كركديه بارد', code: 'H', sizes: ['9 oz paper cup', '12 oz paper cup'], rows: [['Ice', '60G (3 Pcs)', '100G (5 Pcs)'], ['Hibiscus Mixture', '180 G', '230 G']], time: '1 min'},
-  {cat: 'iced', n: 'Iced Pistachio Latte', ar: 'لاتيه بستاشيو بارد', code: 'P', sizes: ['12 oz', '16 oz'], rows: [['Pistachio Mixture', '200G', '310G'], ['Ice', ICE5, ICE8], ['Espresso', SHOT2, SHOT3]], time: '1.30 min / 2 min'},
   {cat: 'iced', n: 'Iced Cereal Latte', ar: 'لاتيه سيريال بارد', code: 'CL', sizes: ['12 oz', '16 oz'], rows: [['Cereal Milk', '220G', '335G'], ['Ice', ICE5, ICE8], ['Espresso', '17G (1 shot / Dose 1)', '25G (1 shot / Dose 2)']], time: '1.30 min / 2 min'},
   {cat: 'iced', n: 'Iced Latte', ar: 'لاتيه بارد', code: 'L', sizes: ['12 oz', '16 oz'], rows: [['Milk', '200G', '310G'], ['Ice', ICE5, ICE8], ['Espresso', SHOT2, SHOT3]], time: '1.30 min / 2 min'},
   {cat: 'iced', n: 'Iced Americano', ar: 'أمريكانو بارد', code: 'A', sizes: ['12 oz', '16 oz'], rows: [['Water', '200G', '310G'], ['Ice', ICE5, ICE8], ['Espresso', SHOT2, SHOT3]], time: '1.30 min / 2 min'},
@@ -41,7 +40,6 @@ const RECIPES = [
   {cat: 'iced', n: 'Espresso Freddo', ar: 'إسبريسو فريدو', code: 'EF', sizes: ['12 oz'], rows: [['Espresso', '49-51G (3 shot)'], ['Ice', ICE5]], time: '1.30 min / 2 min'},
   // ---------- mixes & batches ----------
   {cat: 'mix', n: 'Signature Mix', ar: 'خلطة السيجنتشر', sizes: ['Batch'], rows: [['Sweet Sauce', '180G'], ['Milk', '1080G']], time: '1 min', notes: ['Preparation: press button 1', 'Holding time 24 hours']},
-  {cat: 'mix', n: 'Pistachio Mix', ar: 'خلطة البستاشيو', sizes: ['Batch'], rows: [['Sweet Sauce', '90G'], ['Pistachio Cream', '280G'], ['Milk', '1000G']], time: '1.30 min', notes: ['Preparation: press button 1 (2 times)', 'Holding time 24 hours']},
   {cat: 'mix', n: 'Matcha Mix', ar: 'خلطة الماتشا', sizes: ['Batch'], rows: [['Milk', '1300G'], ['Matcha Powder', '150G']], time: '1.30 min', notes: ['Preparation: press button 1 (3 times)', 'Holding time 24 hours']},
   {cat: 'mix', n: 'Hibiscus Mix', ar: 'خلطة الكركديه', sizes: ['Batch'], rows: [['Water', '10 ltr'], ['Hibiscus Concentrate', '5 ltr']], time: '1 min', notes: ['Shake for 60 seconds', 'Holding time 24 hours']},
   {cat: 'mix', n: 'Passion Fruit Iced Tea Mix', ar: 'خلطة شاي الباشن فروت', sizes: ['Batch'], rows: [['Water', '4 ltr'], ['Passion Fruit Concentrate', '2 ltr']], time: '1.30 min', notes: ['Shake for 30 seconds', 'Holding time 24 hours']},
@@ -56,7 +54,6 @@ const RECIPES = [
   {cat: 'ice', n: 'Vanilla Cookies', ar: 'فانيلا كوكيز', code: 'VI', sizes: ['Portion'], rows: [['Ice Cream', '130G (+/- 5G)'], ['Salted Caramel', '7G'], ['Cookies Cubes', '12g'], ['Shaved Pecan Nuts', '3g']], time: '2 min'},
   // ---------- bottled ----------
   {cat: 'bottle', n: 'Signature', ar: 'سيجنتشر معبأ', sizes: ['Bottle'], rows: [['Signature Mix', '220G'], ['Espresso', '34G-36G (2 shots)']], time: '8 min to 10 min'},
-  {cat: 'bottle', n: 'Pistachio', ar: 'بستاشيو معبأ', sizes: ['Bottle'], rows: [['Pistachio Mix', '220G'], ['Espresso', '34G-36G (2 shots)']], time: '8 min to 10 min'},
   {cat: 'bottle', n: 'Latte', ar: 'لاتيه معبأ', sizes: ['Bottle'], rows: [['Milk', '220G'], ['Espresso', '34G-36G (2 shots)']], time: '8 min to 10 min'},
   {cat: 'bottle', n: 'Cereal', ar: 'سيريال معبأ', sizes: ['Bottle'], rows: [['Cereal Milk', '220G'], ['Espresso', '17G (1 shot)']], time: '8 min to 10 min'},
   {cat: 'bottle', n: 'Matcha', ar: 'ماتشا معبأ', sizes: ['Bottle'], rows: [['Matcha Mix', '250G']], time: '8 min to 10 min'},
