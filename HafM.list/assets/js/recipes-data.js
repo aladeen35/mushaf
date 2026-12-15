@@ -72,3 +72,19 @@ const RECIPES = [
   {cat: 'box', n: 'Classic / Dark Hot Chocolate Box', ar: 'بوكس الهوت شوكليت (كلاسيك / داكن)', sizes: ['Box'], rows: [['Hot Chocolate Mixture', '1400g'], ['Steaming Cycle', '2 times'], ['Each Cycle', '700g'], ['Temperature', '75°C – 80°C'], ['Holding Time', 'ASAP']], time: '6 min to 7 min',
     serve: [['Cups', '6 Cups (9oz)'], ['Lids', '6'], ['Tissue', '6'], ['Stirrers', '6']]}
 ];
+/* products as the admins left them: the 2026 file + edits / new products / hidden / deleted (record 6 'products', see products-admin.js).
+   RECIPES = what everyone sees (hidden ones left out); RECIPES_ALL = every product, for the admin's list. */
+const recipeSlug = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const RECIPES_BASE = RECIPES.map(r => Object.assign({}, r, {id: recipeSlug(r.n), base: r.n}));
+let RECIPES_ALL = RECIPES_BASE.slice();
+function applyProductEdits() {
+  const l = typeof getList === 'function' ? getList(6) : null, P = (l && l.products) || {};
+  const out = [];
+  RECIPES_BASE.forEach(r => { const e = P[r.id]; if (e && e.deleted) return;
+    out.push(Object.assign({}, r, (e && e.r) || {}, {id: r.id, base: r.base, ph: (e && e.ph) || null, hidden: !!(e && e.hidden), custom: false})); });
+  Object.keys(P).filter(k => k.indexOf('p-') === 0 && P[k].r && !P[k].deleted)
+    .forEach(k => out.push(Object.assign({sizes: ['—'], rows: [], notes: []}, P[k].r, {id: k, ph: P[k].ph || null, hidden: !!P[k].hidden, custom: true})));
+  RECIPES_ALL = out;
+  RECIPES.length = 0; out.filter(r => !r.hidden).forEach(r => RECIPES.push(r));
+}
+applyProductEdits();

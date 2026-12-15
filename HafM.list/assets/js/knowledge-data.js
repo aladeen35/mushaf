@@ -5,7 +5,7 @@
 const KNOW_MAX = 12;
 const KNOW_ID = 6;
 const knowList = () => getList(KNOW_ID);
-const recipeKey = r => r.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const recipeKey = r => r.id || r.n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const recipeByKey = k => (typeof RECIPES !== 'undefined' ? RECIPES.find(r => recipeKey(r) === k) : null);
 /* products chosen for a week (unknown keys dropped) */
 const knowWeek = (list, ws) => (((list && list.weeks) || {})[ws] || []).filter(k => recipeByKey(k));
@@ -81,11 +81,16 @@ function openRecipeCard(r) {
     ${plain ? '' : `<div class="rd-sizes" role="tablist">${r.sizes.map((x, k) => `<button type="button" data-z="${k}" class="${k ? '' : 'on'} ltr">${esc(x)}</button>`).join('')}</div>`}
     <div class="rd-list ltr" id="rdList"></div>
     ${(r.notes || []).length ? `<div class="rd-notes ltr">${r.notes.map(x => `<span>${ic('alert')} ${esc(x)}</span>`).join('')}</div>` : ''}
-    ${r.serve ? `<h3 style="margin:16px 2px 8px">${L('معيار التقديم', 'Serving standard')}</h3><div class="rd-list ltr">${r.serve.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div>` : ''}`,
-  root => {
+    ${r.serve ? `<h3 style="margin:16px 2px 8px">${L('معيار التقديم', 'Serving standard')}</h3><div class="rd-list ltr">${r.serve.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}</div>` : ''}
+    ${isAdmin() && typeof openProductEditor === 'function' ? `<div class="row pm-actions"><button class="btn sm ghost" data-pa="edit" type="button">${ic('edit')} ${t('edit')}</button><button class="btn sm ghost" data-pa="hide" type="button">${ic('eyeOff')} ${L('إخفاء', 'Hide')}</button><button class="btn sm ghost pm-del" data-pa="del" type="button">${ic('trash')} ${L('حذف', 'Delete')}</button></div>` : ''}`,
+  (root, close) => {
+    const done = () => { close(); if (typeof window.onProductsChanged === 'function') window.onProductsChanged(); };
+    $$('[data-pa]', root).forEach(b => b.addEventListener('click', () => { const a = b.dataset.pa;
+      if (a === 'edit') { close(); openProductEditor(r, () => { if (typeof window.onProductsChanged === 'function') window.onProductsChanged(); }); }
+      else if (a === 'hide') setProductHidden(r, true, done); else deleteProduct(r, done); }));
     const draw = () => { $('#rdList', root).innerHTML = r.rows.map(x => `<div class="rd-row"><span>${esc(x[0])}</span><b>${esc(String(x[1 + z] != null ? x[1 + z] : x[1]))}</b></div>`).join(''); };
     $$('[data-z]', root).forEach(b => b.addEventListener('click', () => { z = +b.dataset.z; $$('[data-z]', root).forEach(x => x.classList.toggle('on', x === b)); draw(); }));
-    draw();
+    if (r.rows.length) draw(); else $('#rdList', root).remove();
   });
 }
 /* home-page card: this week's products as photo icons (tap = recipe); editors pick / change them */

@@ -1,5 +1,6 @@
 /* review.html — 56 quality-audit issues (bilingual) with search + level filter, plus quiz */
 hafmBoot(function () {
+  if (typeof applyProductEdits === 'function') applyProductEdits();
   renderShell({active: 'review', title: t('review'), sub: L('مخالفات تدقيق الجودة — تدريب ومراجعة', 'Quality-audit issues — training & review')});
   const n = lvl => AUDIT_ISSUES.filter(i => i.levelEn === lvl).length;
   let level = 'all', q = '';
@@ -74,6 +75,7 @@ hafmBoot(function () {
     rec.innerHTML = `
       <div class="rc-top">
         ${rcat && !rq ? `<button type="button" class="icon-btn" id="rcBack" aria-label="${t('back')}">${ic('back', 'flip-ltr')}</button>` : ''}
+        ${isAdmin() ? `<button type="button" class="icon-btn" id="pmBtn" aria-label="${L('إدارة المنتجات', 'Manage products')}" title="${L('إدارة المنتجات', 'Manage products')}">${ic('edit')}</button>` : ''}
         <div class="search-box grow" style="margin:0">${ic('search')}<input class="input" id="rq" type="search" value="${esc(rq)}" placeholder="${L('ابحث عن مشروب أو مكوّن أو كود…', 'Search a drink, ingredient or code…')}"></div>
       </div>
       ${!rcat && !rq ? `<p class="small muted" style="margin:10px 4px 4px">${L('وصفات هاف مليون 2026 — المس الصنف لعرض الكميات.', 'Half Million recipes 2026 — tap an item to see the quantities.')}</p>` : ''}
@@ -81,10 +83,12 @@ hafmBoot(function () {
     const q = $('#rq'); q.addEventListener('input', e => { rq = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; drawRecipes(); const n = $('#rq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} });
     $$('[data-cat]', rec).forEach(b => b.addEventListener('click', () => { rcat = b.dataset.cat; drawRecipes(); if (b.classList.contains('rc')) window.scrollTo(0, 0); }));
     if ($('#rcBack')) $('#rcBack').addEventListener('click', () => { rcat = null; drawRecipes(); });
+    if ($('#pmBtn')) $('#pmBtn').addEventListener('click', () => openProductManager(drawRecipes));
     $$('[data-r]', rec).forEach(b => b.addEventListener('click', () => openRecipe(RECIPES[+b.dataset.r])));
     const on = $('#rcTabs .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
   }
   const openRecipe = r => openRecipeCard(r);
+  window.onProductsChanged = drawRecipes;
   drawRecipes();
   $$('.learn-tabs button').forEach(b => b.addEventListener('click', () => {
     const tb = b.dataset.tab; $$('.learn-tabs button').forEach(x => x.classList.toggle('on', x === b));
