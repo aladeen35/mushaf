@@ -220,3 +220,9 @@
 - Admins and list editors pick up to 12 products (`openKnowPicker`, «copy last week»); everyone else only sees them.
 - Stored in the hidden built-in record 6 (kind 'knowledge'): `weeks: {'YYYY-MM-DD': [recipe keys]}`. It is not a checklist: hidden from home lists, reports, admin, Excel. SQL: `supabase/hafm_knowledge.sql`.
 - Product photos come from the menu page saved by the user (clean transparent images); a few remain cut from app screenshots.
+
+## Product management (v26, admins only)
+- `products-admin.js`: «إدارة المنتجات» (pencil next to the recipes search) lists every product; add (photo from camera/gallery with optional light-background removal, category, names, cup code, sizes, ingredients `name | size1 | size2`, time, notes, serving standard), edit, hide/show, delete. The same Edit / Hide / Delete buttons appear on the recipe card for admins.
+- Stored in record 6 `products: {id: {r, ph, hidden, deleted}}` (id = slug of the original English name, new ones `p-…`); photos go to the photo store (`hafm_put_photo`) and are filled into `<img data-rph>` by recipe-art.js. `applyProductEdits()` (recipes-data.js) builds `RECIPES` (visible) and `RECIPES_ALL`.
+- Server: only admins can change `products` (editors may only change `weeks`) — see `hafm_knowledge.sql`.
+- Bottled drinks share `assets/img/recipes/bottles.webp`.

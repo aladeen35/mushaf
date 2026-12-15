@@ -1,5 +1,6 @@
 /* home.html — dashboard: greeting, list cards (each opens its own page), daily issue, quiz, my recent entries */
 hafmBoot(function () {
+  if (typeof applyProductEdits === 'function') applyProductEdits();
   renderShell({active: 'home'});
   const u = currentUser();
   const ws = currentWeekStart(), we = fmtDate(addDays(parseDate(ws), 6));

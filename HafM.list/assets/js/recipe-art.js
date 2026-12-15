@@ -98,14 +98,23 @@
   }
   /* real product photos — name → 0 (clean menu photo: badge in the usual corner)
      or [badge centre x %, y %, diameter %] for photos cut from app screenshots, whose price badge was painted over with a plain teal disk. */
-  const PHOTO = {"Drip Coffee": 0, "Cortado": 0, "Flat White": 0, "Hot Latte": 0, "Hot Cappuccino": 0, "Hot Signature": 0, "Hot Chocolate": 0, "Dark Hot Chocolate": 0, "Americano": 0, "Iced Signature": 0, "Iced Hibiscus": 0, "Iced Cereal Latte": 0, "Iced Latte": 0, "Iced Americano": 0, "Iced Matcha Latte": 0, "Iced Chocolate": 0, "Iced Drip Coffee (Brazilian)": 0, "Iced Drip Coffee (Ethiopian)": 0, "Strawberry Matcha": 0, "Affogato": 0, "Coffee Crunch": 0, "Chocolate": 0, "Hot Drip Box": 0, "Iced Drip Box": 0, "Chocolate Pudding": 0, "Hot Cookies": 0, "Tiramisu": 0, "Piccolo": [30.0, 75.0, 42.7], "HM Karak": [28.6, 77.4, 38.1], "Passion Fruit Iced Tea": [30.0, 75.4, 40.0], "Espresso Freddo": [31.5, 75.5, 40.0], "Vanilla Cookies": [31.0, 72.8, 47.8], "Cold Brew": [34.4, 76.2, 34.4], "Classic / Dark Hot Chocolate Box": [31.2, 78.4, 36.4], "Blueberry Cheesecake": 0, "Signature Mix": "blender-jug", "Matcha Mix": "blender-jug", "Hibiscus Mix": "blender-jug", "Passion Fruit Iced Tea Mix": "blender-jug", "Strawberry Foam": "blender-jug", "Iced Drip Coffee 3L Preparation": "drip-dispenser", "Iced Drip Coffee 5L Preparation": "drip-dispenser", "Iced Drip Coffee Preparation (Temporary)": "drip-dispenser", "Hot Tea": "empty-cup", "HM Hot Tea": "empty-cup", "Date Pudding": 0};
+  const PHOTO = {"Drip Coffee": 0, "Cortado": 0, "Flat White": 0, "Hot Latte": 0, "Hot Cappuccino": 0, "Hot Signature": 0, "Hot Chocolate": 0, "Dark Hot Chocolate": 0, "Americano": 0, "Iced Signature": 0, "Iced Hibiscus": 0, "Iced Cereal Latte": 0, "Iced Latte": 0, "Iced Americano": 0, "Iced Matcha Latte": 0, "Iced Chocolate": 0, "Iced Drip Coffee (Brazilian)": 0, "Iced Drip Coffee (Ethiopian)": 0, "Strawberry Matcha": 0, "Affogato": 0, "Coffee Crunch": 0, "Chocolate": 0, "Hot Drip Box": 0, "Iced Drip Box": 0, "Chocolate Pudding": 0, "Hot Cookies": 0, "Tiramisu": 0, "Piccolo": [30.0, 75.0, 42.7], "HM Karak": [28.6, 77.4, 38.1], "Passion Fruit Iced Tea": [30.0, 75.4, 40.0], "Espresso Freddo": [31.5, 75.5, 40.0], "Vanilla Cookies": [31.0, 72.8, 47.8], "Cold Brew": [34.4, 76.2, 34.4], "Classic / Dark Hot Chocolate Box": [31.2, 78.4, 36.4], "Blueberry Cheesecake": 0, "Signature Mix": "blender-jug", "Matcha Mix": "blender-jug", "Hibiscus Mix": "blender-jug", "Passion Fruit Iced Tea Mix": "blender-jug", "Strawberry Foam": "blender-jug", "Iced Drip Coffee 3L Preparation": "drip-dispenser", "Iced Drip Coffee 5L Preparation": "drip-dispenser", "Iced Drip Coffee Preparation (Temporary)": "drip-dispenser", "Hot Tea": "empty-cup", "HM Hot Tea": "empty-cup", "Date Pudding": 0, "Signature": "bottles", "Latte": "bottles", "Cereal": "bottles", "Matcha": "bottles"};
   const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   /* value: 0 = clean photo named after the recipe · 'file' = a shared photo (e.g. the blender jug for all mixes) · [x, y, d] = cut photo with a painted badge disk */
-  window.recipePhoto = r => { const v = r && PHOTO[r.n]; if (v == null) return null;
+  window.recipePhoto = r => { if (r && r.ph && r.ph.id) return {rph: r.ph.id, badge: 0};
+    const v = r && PHOTO[r.base || r.n]; if (v == null) return null;
     return typeof v === 'string' ? {src: 'assets/img/recipes/' + v + '.webp', badge: 0} : {src: 'assets/img/recipes/' + slug(r.n) + '.webp', badge: v}; };
   const drawn = r => (r.cat === 'hot' ? hot(r) : r.cat === 'iced' ? iced(r) : r.cat === 'bottle' ? bottle(r) : r.cat === 'ice' ? cone(r)
     : r.cat === 'dessert' ? dessert(r) : r.cat === 'box' ? box(r) : jug(r));
-  window.recipeArt = r => { const p = window.recipePhoto(r); return p ? `<img class="r-photo" src="${p.src}" alt="" loading="lazy" decoding="async">` : drawn(r); };
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  window.recipeArt = r => { if (!r) return ''; const p = window.recipePhoto(r);
+    if (p && p.rph) return `<img class="r-photo" data-rph="${p.rph}" src="${BLANK}" alt="">`;
+    return p ? `<img class="r-photo" src="${p.src}" alt="" loading="lazy" decoding="async">` : drawn(r); };
+  /* photos the admins added live in the photo store: fill every <img data-rph> as it appears */
+  const fill = el => { if (el.dataset.rphDone) return; el.dataset.rphDone = '1';
+    if (typeof getPhoto === 'function') getPhoto(el.dataset.rph).then(rec => { if (rec) el.src = rec.data; }).catch(() => {}); };
+  const scan = root => { if (root.querySelectorAll) root.querySelectorAll('img[data-rph]').forEach(fill); };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches('img[data-rph]')) fill(n); scan(n); } }))).observe(document.documentElement, {childList: true, subtree: true});
   /* code badge: on a photo it sits exactly on the painted disk, otherwise in the usual corner */
   window.recipeBadge = (r, esc) => { const p = window.recipePhoto(r);
     if (p && p.badge) { const [x, y, d] = p.badge; return `<span class="rp-code on-photo ltr" style="left:${x}%;top:${y}%;width:${d}%;height:${d}%">${r.code ? esc(r.code) : ''}</span>`; }
@@ -113,6 +122,7 @@
   /* group pictures for the category circles: two drawings side by side, like the app's home tiles */
   window.recipeCatArt = cat => {
     const two = RECIPES.filter(r => r.cat === cat).slice(0, 2);
+    if (!two.length) return '';
     return `<span class="rc-art">${two.map(r => `<span>${recipeArt(r)}</span>`).join('')}</span>`;
   };
 })();
