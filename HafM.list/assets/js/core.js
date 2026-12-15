@@ -684,6 +684,44 @@ function toast(msg, type) {
   box.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
   setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); }, 2600);
 }
+/* ---------- the phone's back button ----------
+   · an open popup (sheet, dialog, photo viewer) closes first — the page stays;
+   · otherwise the browser goes back to the previous page as usual;
+   · on the home page (or a page opened directly, with nothing before it) the app does not close silently:
+     home asks «الخروج من التطبيق؟», other pages go to their parent page. */
+const _layers = []; let _skipPop = 0;
+function backLayer(onBack) {
+  const entry = {onBack};
+  _layers.push(entry);
+  try { history.pushState({hafmLayer: Date.now()}, ''); } catch (e) {}
+  return () => {                       // the popup closed by itself → drop its history step
+    const i = _layers.indexOf(entry); if (i < 0) return;
+    _layers.splice(i, 1);
+    if (history.state && history.state.hafmLayer) { _skipPop++; history.back(); }
+  };
+}
+let _baseParent = null, _exitAsk = false;
+function installBackGuard(parent) {
+  const home = document.body && document.body.dataset.page === 'home';
+  if (history.state && history.state.hafmLayer) { try { history.replaceState(null, ''); } catch (e) {} } // a popup's step left over from a page we came back to
+  if (!home && history.length > 1) return;  // there is a previous page: the normal back is right
+  _baseParent = home ? null : (parent || 'home.html');
+  try { history.replaceState({hafmBase: 1}, ''); history.pushState({hafmTrap: 1}, ''); } catch (e) {}
+}
+async function _onBase() {
+  if (_baseParent) { location.replace(_baseParent); return; }
+  if (_exitAsk) return; _exitAsk = true;
+  const ok = await dialog({title: L('الخروج من التطبيق؟', 'Leave the app?'), body: esc(L('اضغط «خروج» لإغلاق التطبيق، أو «بقاء» للمتابعة.', 'Tap “Leave” to close the app, or “Stay” to continue.')),
+    okText: L('خروج', 'Leave'), cancelText: L('بقاء', 'Stay')});
+  _exitAsk = false;
+  if (ok) setTimeout(() => history.back(), 350);   // after the dialog's own step is gone
+  else setTimeout(() => { try { if (!(history.state && history.state.hafmTrap)) history.pushState({hafmTrap: 1}, ''); } catch (e) {} }, 350);
+}
+window.addEventListener('popstate', e => {
+  if (_skipPop > 0) { _skipPop--; e.stopImmediatePropagation(); return; }
+  if (_layers.length) { const top = _layers.pop(); e.stopImmediatePropagation(); top.onBack(); return; }
+  if (e.state && e.state.hafmBase) { e.stopImmediatePropagation(); _onBase(); }
+});
 function dialog({title, body, okText, cancelText, danger}) {
   return new Promise(res => {
     const wrap = document.createElement('div'); wrap.className = 'dialog-wrap';
@@ -691,7 +729,10 @@ function dialog({title, body, okText, cancelText, danger}) {
       <div class="dialog-actions"><button class="btn ghost" data-r="0" type="button">${esc(cancelText || t('cancel'))}</button>
       <button class="btn ${danger ? 'danger' : 'primary'}" data-r="1" type="button">${esc(okText || t('confirm'))}</button></div></div>`;
     document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('in'));
-    const close = v => { wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 200); res(v); };
+    let done = false;
+    const remove = v => { if (done) return; done = true; wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 200); res(v); };
+    const release = backLayer(() => remove(false));
+    const close = v => { release(); remove(v); };
     wrap.addEventListener('click', e => { if (e.target === wrap) close(false); const b = e.target.closest('[data-r]'); if (b) close(b.dataset.r === '1'); });
   });
 }
@@ -699,7 +740,9 @@ function sheet(html, onMount) {
   const wrap = document.createElement('div'); wrap.className = 'sheet-wrap';
   wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-handle"></div>${html}</div>`;
   document.body.appendChild(wrap); requestAnimationFrame(() => wrap.classList.add('in'));
-  const close = () => { wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 250); };
+  const remove = () => { wrap.classList.remove('in'); setTimeout(() => wrap.remove(), 250); };
+  const release = backLayer(remove);
+  const close = () => { release(); remove(); };
   wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) close(); });
   if (onMount) onMount(wrap, close);
   return close;
@@ -715,6 +758,7 @@ const NAV = [
 ];
 function renderShell(opts) {
   opts = opts || {};
+  installBackGuard(opts.back);
   const u = currentUser();
   const top = document.createElement('header'); top.className = 'topbar' + (opts.hero ? ' on-hero' : '');
   top.innerHTML = `

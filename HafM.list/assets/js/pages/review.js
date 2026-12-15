@@ -14,6 +14,7 @@ hafmBoot(function () {
     <div id="tabIssues" ${tab0 === 'issues' ? '' : 'hidden'}>
     ${dailyCardHTML()}
     <div class="card" id="quiz"></div>
+    <div class="card" id="rquiz"></div>
     ${sectionHead(L('دليل المخالفات', 'Issue guide'), L('56 مخالفة من دليل إدارة ضمان الجودة — مبسطة وباللغتين.', '56 issues from the Quality Assurance guide — simplified, bilingual.'))}
     <div class="search-box">${ic('search')}<input class="input" id="q" type="search" placeholder="${L('ابحث بالعنوان أو الكود أو الوصف…', 'Search by title, code or description…')}"></div>
     <div class="seg" id="seg">
@@ -26,6 +27,7 @@ hafmBoot(function () {
     <div class="stack" id="issues"></div>
     </div>`;
   renderQuiz($('#quiz'));
+  renderRecipeQuiz($('#rquiz'));
   function draw() {
     const arr = AUDIT_ISSUES.filter(i => (level === 'all' || i.levelEn === level) && (!q
       || [i.code, i.titleEn, i.titleAr, i.descEn, i.descAr, i.exampleEn, i.exampleAr].some(x => x && String(x).toLowerCase().includes(q))));
@@ -81,14 +83,18 @@ hafmBoot(function () {
       ${!rcat && !rq ? `<p class="small muted" style="margin:10px 4px 4px">${L('وصفات هاف مليون 2026 — المس الصنف لعرض الكميات.', 'Half Million recipes 2026 — tap an item to see the quantities.')}</p>` : ''}
       ${body}`;
     const q = $('#rq'); q.addEventListener('input', e => { rq = e.target.value.trim().toLowerCase(); const pos = e.target.selectionStart; drawRecipes(); const n = $('#rq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} });
-    $$('[data-cat]', rec).forEach(b => b.addEventListener('click', () => { rcat = b.dataset.cat; drawRecipes(); if (b.classList.contains('rc')) window.scrollTo(0, 0); }));
-    if ($('#rcBack')) $('#rcBack').addEventListener('click', () => { rcat = null; drawRecipes(); });
+    $$('[data-cat]', rec).forEach(b => b.addEventListener('click', () => {
+      const from = rcat; rcat = b.dataset.cat;
+      if (!from) history.pushState({rcat}, '', 'review.html?tab=recipes'); else history.replaceState({rcat}, '', 'review.html?tab=recipes');
+      drawRecipes(); if (b.classList.contains('rc')) window.scrollTo(0, 0); }));
+    if ($('#rcBack')) $('#rcBack').addEventListener('click', () => { if (history.state && history.state.rcat) history.back(); else { rcat = null; drawRecipes(); } });
     if ($('#pmBtn')) $('#pmBtn').addEventListener('click', () => openProductManager(drawRecipes));
     $$('[data-r]', rec).forEach(b => b.addEventListener('click', () => openRecipe(RECIPES[+b.dataset.r])));
     const on = $('#rcTabs .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
   }
   const openRecipe = r => openRecipeCard(r);
   window.onProductsChanged = drawRecipes;
+  window.addEventListener('popstate', e => { rcat = (e.state && e.state.rcat) || null; drawRecipes(); });
   drawRecipes();
   $$('.learn-tabs button').forEach(b => b.addEventListener('click', () => {
     const tb = b.dataset.tab; $$('.learn-tabs button').forEach(x => x.classList.toggle('on', x === b));

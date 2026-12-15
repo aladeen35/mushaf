@@ -226,3 +226,7 @@
 - Stored in record 6 `products: {id: {r, ph, hidden, deleted}}` (id = slug of the original English name, new ones `p-…`); photos go to the photo store (`hafm_put_photo`) and are filled into `<img data-rph>` by recipe-art.js. `applyProductEdits()` (recipes-data.js) builds `RECIPES` (visible) and `RECIPES_ALL`.
 - Server: only admins can change `products` (editors may only change `weeks`) — see `hafm_knowledge.sql`.
 - Bottled drinks share `assets/img/recipes/bottles.webp`.
+
+## Back button & product quiz (v27)
+- core.js `backLayer()`: every sheet / dialog / photo viewer adds a history step, so the phone's back button closes the popup instead of leaving the page. `installBackGuard()` (called by `renderShell`): on home, back asks «الخروج من التطبيق؟»; a page opened with nothing before it goes to its parent. Recipe categories are a history step too.
+- Product quiz (`renderRecipeQuiz` in knowledge-data.js) on the review page: «how much X in product Y (size)?» from the recipes, 4 choices, score on the device (`state.rquiz`).

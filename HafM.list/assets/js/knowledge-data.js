@@ -113,3 +113,50 @@ function bindKnowWeekCard(rerender) {
     await saveKnowWeek(knowList(), currentWeekStart(), ks); toast(L('حُفظت منتجات الأسبوع', 'Products of the week saved')); rerender();
   }));
 }
+
+/* product quiz: «how much X in product Y (size)?» built from the recipes — 4 choices, score kept on this device */
+let rqQ = null, rqDone = false;
+function pickRecipeQuiz() {
+  const pool = [];
+  RECIPES.filter(r => r.cat !== 'mix' && r.rows && r.rows.length).forEach(r => r.rows.forEach(row => {
+    if (/time|cycle|temperature|brewing|filling|weight/i.test(row[0])) return;   // ask about quantities only
+    for (let z = 1; z < row.length; z++) { const v = row[z]; if (v != null && String(v).trim() && !/^[-—]$/.test(String(v).trim())) pool.push({r, row, z, v: String(v).trim()}); }
+  }));
+  if (!pool.length) return null;
+  const q = pool[Math.floor(Math.random() * pool.length)];
+  const same = pool.filter(x => x.row[0] === q.row[0] && x.v !== q.v).map(x => x.v);
+  const near = pool.filter(x => x.r === q.r && x.v !== q.v).map(x => x.v);
+  const any = pool.filter(x => x.v !== q.v).map(x => x.v);
+  const opts = [q.v];
+  [same, near, any].forEach(src => { src.sort(() => Math.random() - 0.5).forEach(v => { if (opts.length < 4 && !opts.includes(v)) opts.push(v); }); });
+  opts.sort(() => Math.random() - 0.5);
+  const size = q.r.sizes && q.r.sizes.length > 1 ? q.r.sizes[q.z - 1] : (q.r.sizes && q.r.sizes[0] && !/^(Batch|Portion|Bottle|Box|—)$/.test(q.r.sizes[0]) ? q.r.sizes[0] : '');
+  return {r: q.r, ing: q.row[0], size, answer: q.v, options: opts};
+}
+function renderRecipeQuiz(el) {
+  if (!rqQ) rqQ = pickRecipeQuiz();
+  if (!rqQ) { el.innerHTML = ''; return; }
+  rqDone = false;
+  const sc = state.rquiz = state.rquiz || {correct: 0, total: 0, streak: 0, best: 0};
+  const q = rqQ;
+  el.innerHTML = `<div class="row spread"><span class="chip teal">☕ ${L('اختبار المنتجات', 'Product quiz')}</span><span class="score">${ic('star')} ${sc.correct} / ${sc.total}</span></div>
+    <div class="rq-head"><span class="kn-art">${recipeArt(q.r)}</span>
+      <div><p class="small muted" style="margin:0">${esc(knowName(q.r))}${q.size ? ` · <bdi class="ltr">${esc(q.size)}</bdi>` : ''}</p>
+      <h3 style="margin-top:2px">${L('كم كمية', 'How much')} <bdi class="ltr">${esc(q.ing)}</bdi> ${L('في المنتج النهائي؟', 'in the final product?')}</h3></div></div>
+    <div class="quiz-opts">${q.options.map((o, i) => `<button class="quiz-opt ltr" data-i="${i}" type="button">${esc(o)}</button>`).join('')}</div>
+    <div class="quiz-out"></div>
+    <div class="row spread" style="margin-top:12px"><span class="small muted">${sc.streak ? L(`🔥 سلسلة صحيحة: ${sc.streak}`, `🔥 Streak: ${sc.streak}`) : ''}${sc.best ? ' · ' + L(`الأفضل ${sc.best}`, `best ${sc.best}`) : ''}</span>
+      <button class="btn sm ghost next-q" type="button">${ic('refresh')} ${t('nextQuestion')}</button></div>`;
+  $$('.quiz-opt', el).forEach(b => b.addEventListener('click', () => {
+    if (rqDone) return; rqDone = true;
+    const ok = q.options[+b.dataset.i] === q.answer;
+    sc.total++; if (ok) { sc.correct++; sc.streak = (sc.streak || 0) + 1; sc.best = Math.max(sc.best || 0, sc.streak); } else sc.streak = 0;
+    save();
+    $$('.quiz-opt', el).forEach((x, i) => { x.disabled = true; if (q.options[i] === q.answer) x.classList.add('correct'); else if (i === +b.dataset.i) x.classList.add('wrong'); });
+    $('.quiz-out', el).innerHTML = `<div class="quiz-feed"><b>${ok ? '✅ ' + t('correct') : '❌ ' + t('wrong')}</b> — ${t('correctAnswer')}: <b class="ltr">${esc(q.answer)}</b>
+      <div style="margin-top:6px"><button class="btn sm ghost" type="button" data-rqr>${ic('book')} ${L('عرض الوصفة كاملة', 'See the full recipe')}</button></div></div>`;
+    $('[data-rqr]', el).addEventListener('click', () => openRecipeCard(q.r));
+    $('.score', el).innerHTML = `${ic('star')} ${sc.correct} / ${sc.total}`;
+  }));
+  $('.next-q', el).addEventListener('click', () => { rqQ = pickRecipeQuiz(); renderRecipeQuiz(el); });
+}
