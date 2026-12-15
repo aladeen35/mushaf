@@ -640,3 +640,7 @@ button.kn-mini:active .kn-art{transform:scale(.95)}
 .pm-row.is-hidden{opacity:.55}
 .pm-actions{gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center}
 .btn.pm-del{color:var(--bad);border-color:rgba(180,35,24,.3)}
+
+/* product quiz */
+.rq-head{display:flex;gap:12px;align-items:center;margin-top:12px}
+.rq-head .kn-art{width:64px;flex:none}

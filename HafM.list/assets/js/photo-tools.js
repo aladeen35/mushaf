@@ -5,11 +5,12 @@
 (function () {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
-  function overlay(cls, html) {
+  function overlay(cls, html, onBack) {
     const w = document.createElement('div'); w.className = 'pt-wrap ' + cls; w.innerHTML = html;
     document.body.appendChild(w); document.body.classList.add('pt-open');
     requestAnimationFrame(() => w.classList.add('in'));
-    return {el: w, close() { w.classList.remove('in'); document.body.classList.remove('pt-open'); setTimeout(() => w.remove(), 200); }};
+    const release = typeof backLayer === 'function' ? backLayer(() => (w._onBack || onBack || (() => {}))()) : () => {};
+    return {el: w, close() { release(); w.classList.remove('in'); document.body.classList.remove('pt-open'); setTimeout(() => w.remove(), 200); }};
   }
 
   /* ---------------- viewer ---------------- */
@@ -36,6 +37,7 @@
       el.classList.remove('loading');
     }
     const close = () => { document.removeEventListener('keydown', onKey); o.close(); };
+    o.el._onBack = close;
     const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') show(i + (document.dir === 'rtl' ? 1 : -1)); else if (e.key === 'ArrowRight') show(i + (document.dir === 'rtl' ? -1 : 1)); };
     document.addEventListener('keydown', onKey);
     $('[data-x]', el).addEventListener('click', close);
@@ -165,6 +167,7 @@
         $('[data-mode="draw"]', el).click();
       });
       const finish = v => { window.removeEventListener('resize', onResize); o.close(); resolve(v); };
+      o.el._onBack = () => finish(null);
       const onResize = () => { fit(); drawBox(); };
       window.addEventListener('resize', onResize);
       $('[data-cancel]', el).addEventListener('click', () => finish(null));
