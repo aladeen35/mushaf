@@ -173,7 +173,7 @@ hafmBoot(function () {
           <button class="btn primary" id="twBtn" type="button" ${visits.length ? '' : 'disabled'}>${ic('download')} ${L('Excel الأسبوع (ملخص + فرع لكل ورقة)', 'Week Excel (summary + one sheet per branch)')}</button>
           <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
         </div>
-        <p class="hint">${L('كل محور = 3 نقاط: «لا فجوة ولا إهمال» = 3، وإلا 0 وتُسجَّل النقاط تحت فجوة التدريب أو الإهمال — كما في ملف Training Efficiency.', 'Each area = 3 points: no gap and no negligence = 3, otherwise 0 and the points go to Training Gap or Negligence — as in the Training Efficiency file.')} ${L('النجاح من', 'Pass mark:')} ${TRAIN_PASS}%.</p>
+        <p class="hint">${L('كل محور = نقطتان: «لا فجوة ولا إهمال» = 2، وإلا 0 وتُسجَّل النقاط تحت فجوة التدريب أو الإهمال.', 'Each area = 2 points: no gap and no negligence = 2, otherwise 0 and the points go to Training Gap or Negligence.')} ${L('النجاح من', 'Pass mark:')} ${TRAIN_PASS}%.</p>
       </div>
       <div class="kpis">
         <div class="kpi"><b>${visits.length}<small style="font-size:14px;color:var(--muted)">/${TOTAL_BRANCHES}</small></b><span>${L('فروع قُيّمت', 'Branches audited')}</span></div>
