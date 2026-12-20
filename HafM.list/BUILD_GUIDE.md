@@ -235,3 +235,6 @@
 - From Drip_coffee_temp_test.xlsx: per branch → machine serial no., holding temperature °C, remarks (machine location), optional photo. Pass when temp ≥ `holdMin` (default 85 °C, admins change it on the report page), else Fail (red).
 - `temp-data.js` (stats + Excel: Summary · Branch Check grouped by area manager · Settings, live formulas), `temp.html` + `pages/temp.js`, report `renderTemp` in reports.js. The serial and location are offered again from the branch's last check.
 - SQL `supabase/hafm_drip_temp.sql` (applied): list 7 protected like the other built-ins; Karak Tea Checkup (102) hidden, its 85 entries kept.
+
+## Show / hide lists (v29, admins)
+- «إظهار / إخفاء» on the home page (next to the lists) and in the reports: per list, two toggles — Home and Reports. Stored as `hideHome` / `hideReports` in the list (an archived list counts as hidden on Home; turning Home on un-archives it). Hidden lists keep all their entries; Reports-hidden lists are also left out of the all-lists Excel. `onHome` / `onReports` / `openListVisibility` in core.js.
