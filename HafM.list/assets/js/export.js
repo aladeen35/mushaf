@@ -212,6 +212,7 @@ async function exportAll(weekStart) {
   for (const l of lists) {
     const rep = state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart && !r.seed) || state.reports.find(r => r.checklistId === l.id && r.weekStart === weekStart) || empty(l);
     if (l.slug === 'beverage') await exportBeverage(l, rep, wb);
+    else if (isTemp(l)) { if (typeof tempSheets === 'function') tempSheets(l, rep, wb, 'Drip Temp '); }
     else if (isTraining(l)) { if (typeof exportTrainingSheet === 'function') exportTrainingSheet(l, rep, wb, sheetFor(l)); }
     else if (isAudit(l)) { if (typeof exportFindings === 'function' && typeof findingSev === 'function') await exportFindings(l, rep, wb, sheetFor(l)); }
     else await exportGeneric(l, rep, wb, sheetFor(l));

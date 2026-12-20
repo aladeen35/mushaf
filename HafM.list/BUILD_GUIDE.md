@@ -230,3 +230,8 @@
 ## Back button & product quiz (v27)
 - core.js `backLayer()`: every sheet / dialog / photo viewer adds a history step, so the phone's back button closes the popup instead of leaving the page. `installBackGuard()` (called by `renderShell`): on home, back asks «الخروج من التطبيق؟»; a page opened with nothing before it goes to its parent. Recipe categories are a history step too.
 - Product quiz (`renderRecipeQuiz` in knowledge-data.js) on the review page: «how much X in product Y (size)?» from the recipes, 4 choices, score on the device (`state.rquiz`).
+
+## Drip coffee temperature test (v28, list 7)
+- From Drip_coffee_temp_test.xlsx: per branch → machine serial no., holding temperature °C, remarks (machine location), optional photo. Pass when temp ≥ `holdMin` (default 85 °C, admins change it on the report page), else Fail (red).
+- `temp-data.js` (stats + Excel: Summary · Branch Check grouped by area manager · Settings, live formulas), `temp.html` + `pages/temp.js`, report `renderTemp` in reports.js. The serial and location are offered again from the branch's last check.
+- SQL `supabase/hafm_drip_temp.sql` (applied): list 7 protected like the other built-ins; Karak Tea Checkup (102) hidden, its 85 entries kept.

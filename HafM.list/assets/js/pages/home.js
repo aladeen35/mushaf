@@ -10,9 +10,9 @@ hafmBoot(function () {
 
   // week totals
   let mine = 0, open = 0, subs = 0;
-  reps.forEach(({rep}) => Object.values(rep.checks).forEach(c => {
+  reps.forEach(({l, rep}) => Object.values(rep.checks).forEach(c => {
     subs++; if (c.email === u.email) mine++;
-    if (findingsOf(c).length || (typeof trainIssues === 'function' && trainIssues(c)) || Object.values(c.s || {}).some(s => statusKey(s) === 'bad')) open++;
+    if ((isTemp(l) && entryIssues(l, c)) || findingsOf(c).length || (typeof trainIssues === 'function' && trainIssues(c)) || Object.values(c.s || {}).some(s => statusKey(s) === 'bad')) open++;
   }));
 
   const listCard = ({l, rep}) => {
@@ -21,7 +21,7 @@ hafmBoot(function () {
       <span class="go">${ic('arrow', 'arrow-ic')}</span>
       <span class="l-ic">${ic(listIcon(l))}</span>
       <h3>${esc(listName(l))}</h3>
-      <span class="meta">${kindName(l)}${isAudit(l) ? ' · ' + L('بالصور', 'with photos') : isTraining(l) ? ' · ' + L('حسب القسم', 'by department') : ` · ${l.items.length} ${t('items')}`}</span>
+      <span class="meta">${kindName(l)}${isTemp(l) ? ' · ' + L('ماكينة Fetco', 'Fetco machine') : isAudit(l) ? ' · ' + L('بالصور', 'with photos') : isTraining(l) ? ' · ' + L('حسب القسم', 'by department') : ` · ${l.items.length} ${t('items')}`}</span>
       <div class="foot"><span class="num">${done}<small>/${total}</small></span><span class="badge ${pct === 100 ? 'ok' : 'teal'}">${pct}%</span></div>
       <div class="bar ${listTone(l) === 'havan' ? 'havan' : ''}"><i style="width:${pct}%"></i></div>
     </a>`;
@@ -71,7 +71,7 @@ hafmBoot(function () {
         <span class="lead ${listTone(x.l)}">${ic(listIcon(x.l))}</span>
         <div class="grow"><div class="title">${esc(b.warehouse ? b.name : bName(b))} <span class="small muted">${esc(b.code)}</span></div>
         <div class="sub">${esc(listName(x.l))} · ${esc(timeAgo(x.c.at))}</div></div>
-        ${bad ? `<span class="badge red">${bad} ${isAudit(x.l) ? L('ملاحظة', 'findings') : isTraining(x.l) ? L('فجوة', 'gaps') : t('notFixed')}</span>` : `<span class="badge ok">${ic('check')}</span>`}</a>`;
+        ${bad ? `<span class="badge red">${bad} ${isTemp(x.l) ? L('راسب', 'fail') : isAudit(x.l) ? L('ملاحظة', 'findings') : isTraining(x.l) ? L('فجوة', 'gaps') : t('notFixed')}</span>` : `<span class="badge ok">${ic('check')}</span>`}</a>`;
     }).join('')}</div>` : ''}
 
     <div class="foot-note"><img src="assets/img/logo.svg" alt="">${t('appFull')} · HafM.list</div>`;

@@ -210,8 +210,76 @@ hafmBoot(function () {
     const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
   }
 
+  /* Drip coffee temperature test: the file's Summary metrics, then branches by area manager (failed first), and the ones not checked */
+  function renderTemp(list) {
+    if (!list.archived) ensureCurrentWeek(list.id);
+    const reps = reportsOf(list.id);
+    if (!week || !reps.find(r => r.weekStart === week)) week = reps[0] && reps[0].weekStart;
+    const rep = reps.find(r => r.weekStart === week);
+    history.replaceState(history.state, '', `reports.html?list=${list.id}&week=${week}`);
+    const S = tempStats(list, rep), MIN = tempMin(list);
+    const f1 = v => (v == null ? '—' : v.toFixed(1));
+    const href = no => `temp.html?list=${list.id}&branch=${no}${week !== currentWeekStart() ? '&week=' + week : ''}`;
+    const groups = {}; S.rows.forEach(x => { (groups[x.b.manager || '—'] = groups[x.b.manager || '—'] || []).push(x); });
+    const order = x => (x.res === 'fail' ? 0 : x.res === 'pass' ? 1 : 2);
+    $('#page').innerHTML = `
+      <div class="seg no-print" id="listSeg">${lists.map(l => `<button type="button" data-id="${l.id}" class="${l.id === list.id ? 'on' : ''}">${esc(listName(l))}</button>`).join('')}</div>
+      <div class="card">
+        <div class="row spread wrap">
+          <div><span class="badge havan">${ic('thermo')} ${kindName(list)}</span><h2 style="font-size:20px;margin-top:6px">${esc(listName(list))}</h2></div>
+          ${ring(S.total ? S.checked / S.total * 100 : 0, 72)}
+        </div>
+        <label class="lbl" for="weekSel">${t('week')}</label>
+        <select class="input" id="weekSel">${reps.map(r => `<option value="${r.weekStart}" ${r.weekStart === week ? 'selected' : ''}>${esc(weekLabel(r.weekStart))}${r.weekStart === currentWeekStart() ? ' · ' + t('thisWeek') : ''}</option>`).join('')}</select>
+        <div class="row wrap no-print" style="margin-top:14px">
+          <button class="btn primary" id="tpBtn" type="button">${ic('download')} ${L('Excel الأسبوع (نفس الملف)', 'Week Excel (same file)')}</button>
+          <button class="btn dark" id="xlsAllBtn" type="button">${ic('download')} ${L('Excel لكل القوائم والموظفين', 'Excel: all lists & auditors')}</button>
+          ${isAdmin() ? `<button class="btn ghost" id="minBtn" type="button">${ic('edit')} ${L('الحد الأدنى', 'Minimum')} <bdi dir="ltr">${MIN} °C</bdi></button>` : ''}
+        </div>
+        <p class="hint">${L('ناجح إذا كانت حرارة الحفظ', 'Pass when the holding temperature is')} <bdi dir="ltr">≥ ${MIN} °C</bdi>${L('، وأقل منها راسب (أحمر).', '; below it is Fail (red).')}</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b>${S.checked}<small style="font-size:14px;color:var(--muted)">/${S.total}</small></b><span>${L('فروع فُحصت', 'Branches checked')}</span></div>
+        <div class="kpi teal"><b>${S.pass}</b><span>${L('ناجح', 'Pass')}</span></div>
+        <div class="kpi red"><b>${S.fail}</b><span>${L('راسب (أقل من الحد)', 'Fail (below limit)')}</span></div>
+        <div class="kpi"><b>${S.checked ? Math.round(S.pass / S.checked * 100) + '%' : '—'}</b><span>${L('نسبة النجاح', 'Pass rate')}</span></div>
+        <div class="kpi havan"><b class="ltr">${f1(S.avg)}°</b><span>${L('متوسط الحرارة', 'Average temp')}</span></div>
+        <div class="kpi"><b class="ltr" style="font-size:20px">${f1(S.max)} / ${f1(S.min)}</b><span>${L('أعلى / أدنى', 'Max / Min')}</span></div>
+      </div>
+      ${Object.entries(groups).map(([mgr, xs]) => { const done = xs.filter(x => x.v != null);
+        return sectionHead(mgr, `${done.length}/${xs.length} ${t('submitted')}${xs.some(x => x.res === 'fail') ? ' · ' + xs.filter(x => x.res === 'fail').length + ' ' + L('راسب', 'fail') : ''}`) +
+        `<div class="rows">${xs.slice().sort((a, c) => order(a) - order(c) || (a.v || 0) - (c.v || 0)).map(x => `<a class="item-row" href="${href(x.b.no)}">
+          <span class="lead tp-lead ${x.res || ''}">${x.v == null ? '—' : x.v.toFixed(1) + '°'}</span>
+          <div class="grow"><div class="title">${esc(bName(x.b))} <span class="small muted ltr">${esc(x.b.code || '')}</span></div>
+            <div class="sub">${x.res ? `<span class="pill ${x.res === 'pass' ? 'ok' : 'bad'}">${x.res === 'pass' ? L('ناجح', 'Pass') : L('راسب', 'Fail')}</span> ` : `<span class="pill">${L('لم يُفحص', 'Not checked')}</span> `}${x.c && x.c.s && x.c.s.serial ? `<span class="ltr">SN ${esc(x.c.s.serial)}</span>` : ''}${x.c && x.c.s && x.c.s.loc ? ' · ' + esc(x.c.s.loc) : ''}${x.c && x.c.auditor ? ' · ' + esc(x.c.auditor) : ''}</div></div>
+          <span class="trail">${ic('chevron', 'flip-ltr')}</span></a>`).join('')}</div>`; }).join('')}`;
+    $$('#listSeg button').forEach(b => b.addEventListener('click', () => { listId = +b.dataset.id; week = null; render(); }));
+    $('#weekSel').addEventListener('change', e => { week = e.target.value; render(); });
+    const busy = async (btn, fn) => { btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = L('جارٍ التجهيز…', 'Preparing…');
+      try { await fn(); } catch (err) { console.error(err); toast(L('تعذّر تجهيز الملف — تحقق من الاتصال.', 'Could not build the file — check your connection.'), 'error'); }
+      btn.disabled = false; btn.innerHTML = old; };
+    $('#tpBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await downloadTempWeek(list, rep || {weekStart: week, checks: {}}); toast(L('تم تنزيل ملف Excel', 'Excel file downloaded')); }));
+    $('#xlsAllBtn').addEventListener('click', e => busy(e.currentTarget, async () => { await exportAll(week); toast(L('تم تنزيل ملف كل القوائم', 'All-lists Excel downloaded')); }));
+    if ($('#minBtn')) $('#minBtn').addEventListener('click', () => sheet(`<h3>${L('الحد الأدنى لحرارة الحفظ', 'Minimum holding temperature')}</h3>
+        <p class="small muted">${L('أقل من هذه القيمة = راسب. يطبّق على كل الأسابيع.', 'Below this value = Fail. Applies to every week.')}</p>
+        <div class="tp-temp" style="margin-top:10px"><input class="input ltr" id="minIn" type="number" step="0.5" min="50" max="100" value="${MIN}"><span>°C</span></div>
+        <button class="btn primary block" id="minSave" type="button" style="margin-top:12px">${ic('check')} ${t('save')}</button>`, (w, close) => {
+      w.querySelector('#minSave').addEventListener('click', async () => {
+        const v = +w.querySelector('#minIn').value; if (!(v >= 50 && v <= 100)) { toast(L('أدخل قيمة بين 50 و100', 'Enter a value between 50 and 100'), 'error'); return; }
+        try {
+          const l = JSON.parse(JSON.stringify(getList(list.id))); l.holdMin = v;
+          if (REMOTE) { const saved = await api('hafm_save_checklist', {p_token: getSession().token, p_list: l}); saved.archived = !!saved.archived; const i = state.checklists.findIndex(x => x.id === saved.id); state.checklists[i] = saved; }
+          else { const i = state.checklists.findIndex(x => x.id === l.id); state.checklists[i] = l; }
+          save(); close(); toast(t('saved')); render();
+        } catch (err) { toast(apiErrorText(err), 'error'); }
+      });
+    }));
+    const on = $('#listSeg .on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest'});
+  }
+
   function render() {
     const list = getList(listId);
+    if (isTemp(list)) { renderTemp(list); return; }
     if (isAudit(list)) { renderAudit(list); return; }
     if (isTraining(list)) { renderTraining(list); return; }
     if (!list.archived) ensureCurrentWeek(list.id);
