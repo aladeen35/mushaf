@@ -201,7 +201,7 @@ async function exportReport(list, rep) {
 async function exportAll(weekStart) {
   await loadExcelJS();
   const wb = new ExcelJS.Workbook();
-  const lists = state.checklists.filter(l => !isKnowledge(l)).filter(l => !l.archived || state.reports.some(r => r.checklistId === l.id && r.weekStart === weekStart && Object.keys(r.checks).length));
+  const lists = state.checklists.filter(l => !isKnowledge(l) && !l.hideReports).filter(l => !l.archived || state.reports.some(r => r.checklistId === l.id && r.weekStart === weekStart && Object.keys(r.checks).length));
   const used = new Set(['All_Branches', 'Auditors']);
   const sheetFor = l => {
     let base = String(l.name || l.nameAr || 'List').replace(/[\\/?*\[\]:]/g, ' ').trim().slice(0, 28) || 'List', n = base, k = 2;

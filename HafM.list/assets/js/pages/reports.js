@@ -1,9 +1,15 @@
 /* reports.html[?list=N&week=YYYY-MM-DD] — weekly report per list: KPIs, distribution, problems, by item, by city, auditors, pending, Excel */
 hafmBoot(function () {
   renderShell({active: 'reports', title: t('reports'), sub: L('تقارير أسبوعية لكل قائمة', 'Weekly reports per list')});
-  const lists = state.checklists.filter(l => !isKnowledge(l) && (!l.archived || reportsOf(l.id).length));
+  const lists = state.checklists.filter(onReports);
   let listId = +qs('list') || (lists[0] && lists[0].id);
-  if (!getList(listId)) listId = lists[0].id;
+  if (!lists.some(l => l.id === listId)) listId = lists[0] && lists[0].id;
+  if (!listId) { $('#page').innerHTML = `<div class="empty">${ic('chart')}<b>${L('كل القوائم مخفية من التقارير', 'All lists are hidden from the reports')}</b>${isAdmin() ? `<button class="btn primary" id="lvBtn0" type="button" style="margin-top:10px">${ic('eye')} ${L('إظهار / إخفاء', 'Show / hide')}</button>` : ''}</div>`; if ($('#lvBtn0')) $('#lvBtn0').addEventListener('click', () => openListVisibility(() => location.reload())); return; }
+  /* admins: a small button next to the lists bar to show / hide lists */
+  const lvHook = () => { const seg = $('#listSeg'); if (!seg || !isAdmin() || $('#lvBtn')) return;
+    seg.insertAdjacentHTML('beforebegin', `<div class="row no-print" style="justify-content:flex-end;margin-bottom:6px"><button class="btn sm ghost" id="lvBtn" type="button">${ic('eye')} ${L('إظهار / إخفاء القوائم', 'Show / hide lists')}</button></div>`);
+    $('#lvBtn').addEventListener('click', () => openListVisibility(() => location.reload())); };
+  new MutationObserver(lvHook).observe($('#page'), {childList: true});
   let week = qs('week');
   const bf = {aud: '', item: '', bad: false, open: false}; // "by branch" filters
 

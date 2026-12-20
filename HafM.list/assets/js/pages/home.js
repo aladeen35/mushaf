@@ -4,7 +4,7 @@ hafmBoot(function () {
   renderShell({active: 'home'});
   const u = currentUser();
   const ws = currentWeekStart(), we = fmtDate(addDays(parseDate(ws), 6));
-  const lists = activeLists();
+  const lists = activeLists().filter(onHome);
   const reps = lists.map(l => ({l, rep: ensureCurrentWeek(l.id)}));
   const firstName = String(u.name).split(' ')[0];
 
@@ -52,7 +52,7 @@ hafmBoot(function () {
     ${knowWeekCard()}
 
     <a class="btn btn-arrow block" href="dashboard.html"><span class="circ">${ic('chart', '')}</span>${L('لوحة المقارنة — قارن بين الأسابيع', 'Dashboard — compare weeks')}</a>
-    ${sectionHead(t('checklists'), t('checklistsHint'), canEditLists() ? `<a class="btn sm ghost" href="admin.html">${ic('edit')} ${t('manageLists')}</a>` : '')}
+    ${sectionHead(t('checklists'), t('checklistsHint'), (isAdmin() ? `<button class="btn sm ghost" id="lvBtn" type="button">${ic('eye')} ${L('إظهار / إخفاء', 'Show / hide')}</button> ` : '') + (canEditLists() ? `<a class="btn sm ghost" href="admin.html">${ic('edit')} ${t('manageLists')}</a>` : ''))}
     <div class="list-grid">
       ${reps.map(listCard).join('')}
       ${canEditLists() ? `<a class="list-card new" href="admin.html?new=1"><span class="plus">${ic('plus')}</span><h3>${t('newList')}</h3><span class="meta">${TOTAL_BRANCHES} ${t('branchesWord')}</span></a>` : ''}
@@ -76,6 +76,7 @@ hafmBoot(function () {
 
     <div class="foot-note"><img src="assets/img/logo.svg" alt="">${t('appFull')} · HafM.list</div>`;
   renderQuiz($('#quiz'));
+  if ($('#lvBtn')) $('#lvBtn').addEventListener('click', () => openListVisibility(() => location.reload()));
   const knRefresh = () => { const box = $('#knWeek'); if (box) box.outerHTML = knowWeekCard(); bindKnowWeekCard(knRefresh); };
   bindKnowWeekCard(knRefresh);
 });

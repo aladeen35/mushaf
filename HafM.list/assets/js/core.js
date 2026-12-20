@@ -686,6 +686,44 @@ function toast(msg, type) {
   box.appendChild(el); requestAnimationFrame(() => el.classList.add('in'));
   setTimeout(() => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); }, 2600);
 }
+/* ---------- show / hide lists (admins): on the home page and in the reports, separately ----------
+   list.hideHome: not on the home page (a list that was archived counts as hidden there too) · list.hideReports: not in the reports or the all-lists Excel */
+const onHome = l => !!l && !l.archived && !l.hideHome && l.kind !== 'knowledge';
+const onReports = l => !!l && l.kind !== 'knowledge' && !l.hideReports && (!l.archived || reportsOf(l.id).length > 0);
+async function saveListFlags(l0, patch) {
+  const l = Object.assign(JSON.parse(JSON.stringify(l0)), patch);
+  if (REMOTE) {
+    const saved = await api('hafm_save_checklist', {p_token: getSession().token, p_list: l});
+    saved.archived = !!saved.archived;
+    const i = state.checklists.findIndex(x => x.id === saved.id); if (i >= 0) state.checklists[i] = saved;
+  } else { const i = state.checklists.findIndex(x => x.id === l.id); state.checklists[i] = l; }
+  save();
+}
+/* onClosed runs when the panel closes (by ✕, backdrop or the back button) after at least one change */
+function openListVisibility(onClosed) {
+  let changed = false;
+  const rows = () => state.checklists.filter(l => l.kind !== 'knowledge').map(l => {
+    const h = onHome(l), r = !l.hideReports;
+    return `<div class="item-row lv-row"><span class="lead ${listTone(l)}">${ic(listIcon(l))}</span>
+      <div class="grow"><div class="title">${esc(listName(l))}</div><div class="sub">${kindName(l)}</div></div>
+      <button type="button" class="lv-t ${h ? 'on' : ''}" data-lv="home" data-id="${l.id}" aria-pressed="${h}">${ic(h ? 'eye' : 'eyeOff')}<small>${L('الرئيسية', 'Home')}</small></button>
+      <button type="button" class="lv-t ${r ? 'on' : ''}" data-lv="rep" data-id="${l.id}" aria-pressed="${r}">${ic(r ? 'eye' : 'eyeOff')}<small>${L('التقارير', 'Reports')}</small></button></div>`;
+  }).join('');
+  let root;
+  sheet(`<div class="row spread"><h3>${L('إظهار وإخفاء القوائم', 'Show / hide lists')}</h3><button class="icon-btn" data-close type="button" aria-label="${t('cancel')}">${ic('x')}</button></div>
+    <p class="small muted">${L('خاص بالمشرف — يطبّق على كل الفريق. الإخفاء لا يحذف أي إدخال.', 'Admins only — applies to the whole team. Hiding deletes no entries.')}</p>
+    <div class="rows" id="lvRows" style="margin-top:10px">${rows()}</div>`, w => { root = w; });
+  const bind = () => root.querySelectorAll('[data-lv]').forEach(b => b.addEventListener('click', async () => {
+    const l = getList(b.dataset.id); if (!l) return;
+    const patch = b.dataset.lv === 'home' ? (onHome(l) ? {hideHome: true} : {hideHome: false, archived: false}) : {hideReports: !l.hideReports};
+    b.disabled = true;
+    try { await saveListFlags(l, patch); changed = true; root.querySelector('#lvRows').innerHTML = rows(); bind(); }
+    catch (err) { toast(apiErrorText(err), 'error'); b.disabled = false; }
+  }));
+  bind();
+  const obs = new MutationObserver(() => { if (!document.body.contains(root)) { obs.disconnect(); if (changed && onClosed) onClosed(); } });
+  obs.observe(document.body, {childList: true});
+}
 /* ---------- the phone's back button ----------
    · an open popup (sheet, dialog, photo viewer) closes first — the page stays;
    · otherwise the browser goes back to the previous page as usual;
