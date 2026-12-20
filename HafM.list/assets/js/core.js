@@ -212,6 +212,7 @@ function defaultChecklists() {
      sites:[{no:901, name:'Riyadh Warehouse', nameAr:'مستودع الرياض', cityEn:'Riyadh', cityAr:'الرياض'}]},
     {id:4, name:'Branch Quality Inspection', nameAr:'الفحص الشامل للفروع بالصور', kind:'audit', scope:'branches', slug:'branch-inspection', icon:'shield', tone:'teal', locked:true, items:[]},
     {id:5, name:'Training Efficiency', nameAr:'كفاءة التدريب', kind:'training', slug:'training', icon:'users', tone:'havan', locked:true, items:[]},
+    {id:7, name:'Drip Coffee Temp Test', nameAr:'فحص حرارة القهوة المقطرة', kind:'temp', slug:'drip-temp', icon:'thermo', tone:'havan', locked:true, items:[], holdMin:85},
     {id:6, name:'Products of the week', nameAr:'منتجات الأسبوع', kind:'knowledge', slug:'knowledge', icon:'star', tone:'teal', locked:true, items:[], weeks:{}}
   ];
 }
@@ -320,17 +321,18 @@ function ensureCurrentWeek(listId) {
 const isAudit = l => !!l && l.kind === 'audit';
 const isTraining = l => !!l && l.kind === 'training';
 const isKnowledge = l => !!l && l.kind === 'knowledge';
-const usesItems = l => !!l && !isAudit(l) && !isTraining(l) && !isKnowledge(l);
+const isTemp = l => !!l && l.kind === 'temp';
+const usesItems = l => !!l && !isAudit(l) && !isTraining(l) && !isKnowledge(l) && !isTemp(l);
 /* issues in one entry, whatever the list type: findings (photo inspections), gap/negligence areas (training), or "Not fixed" items */
-const entryIssues = (l, c) => (isAudit(l) ? findingsOf(c).length : isTraining(l) ? (typeof trainIssues === 'function' ? trainIssues(c) : 0)
+const entryIssues = (l, c) => (isTemp(l) ? (typeof tempIssues === 'function' ? tempIssues(l, c) : 0) : isAudit(l) ? findingsOf(c).length : isTraining(l) ? (typeof trainIssues === 'function' ? trainIssues(c) : 0)
   : Object.values((c && c.s) || {}).filter(s => statusKey(s) === 'bad').length);
-const entryPage = l => (isAudit(l) ? 'inspect.html' : isTraining(l) ? 'training.html' : 'entry.html');
+const entryPage = l => (isTemp(l) ? 'temp.html' : isAudit(l) ? 'inspect.html' : isTraining(l) ? 'training.html' : 'entry.html');
 const siteToLoc = x => Object.assign({code: '', manager: '', regionEn: '', regionAr: '', cityEn: 'Riyadh', cityAr: 'الرياض', aliasAr: x.nameAr || '', checks: {}, remarks: null}, x, {no: +x.no, warehouse: true});
 const locsOf = l => (l && l.scope === 'warehouse' ? (l.sites || []).map(siteToLoc) : BRANCHES);
 const locByNo = (l, no) => locsOf(l).find(b => b.no === +no);
 const totalOf = l => locsOf(l).length;
 const findingsOf = c => (c && c.s && Array.isArray(c.s.f) ? c.s.f : []);
-const kindName = l => (isTraining(l) ? L('تقييم كفاءة التدريب', 'Training audit') : isAudit(l) ? (l.scope === 'warehouse' ? L('فحص مستودع', 'Warehouse check') : L('فحص بالصور', 'Photo inspection')) : l.kind === 'fixed' ? t('fixed') : t('survey'));
+const kindName = l => (isTemp(l) ? L('فحص حرارة', 'Temperature check') : isTraining(l) ? L('تقييم كفاءة التدريب', 'Training audit') : isAudit(l) ? (l.scope === 'warehouse' ? L('فحص مستودع', 'Warehouse check') : L('فحص بالصور', 'Photo inspection')) : l.kind === 'fixed' ? t('fixed') : t('survey'));
 const reportsOf = listId => state.reports.filter(r => r.checklistId === listId).sort((a, b) => b.weekStart.localeCompare(a.weekStart));
 const doneCount = rep => { const l = getList(rep.checklistId); return Object.keys(rep.checks).filter(no => (l ? locByNo(l, no) : branchByNo(no))).length; }; // deleted branches do not count
 function cities() {
