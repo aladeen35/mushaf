@@ -76,9 +76,37 @@
     return String(text || "").replace(/\{\{(qt|q|h):([^}]+)\}\}/g, (m, k, v) => (k === "qt" ? ayatOf(v.trim()).map((x) => x.t).join(" ") : ""));
   }
 
+
+  /* ---------- icons (inline SVG, same look on every phone) ---------- */
+  const ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
+    read: '<path d="M4 5h11a3 3 0 0 1 3 3v12H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6M8 17h3"/>',
+    book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+    tools: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+    bookmark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>',
+    listen: '<path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4"/>',
+    compare: '<path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+    tree: '<circle cx="12" cy="4.5" r="2"/><circle cx="5.5" cy="13" r="2"/><circle cx="18.5" cy="13" r="2"/><circle cx="12" cy="20" r="1.8"/><path d="M12 6.5v3M12 9.5H5.5V11M12 9.5h6.5V11M18.5 15v2.5"/><path stroke-dasharray="2 2.4" d="M5.5 15v3.2H10"/>',
+    map: '<path d="m3.5 6 5.5-2.5 6 2.5 5.5-2.5v14.5L15 20.5 9 18l-5.5 2.5z"/><path d="M9 3.5V18M15 6v14.5"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    next: '<path d="m15 5-7 7 7 7"/>',
+    prev: '<path d="m9 5 7 7-7 7"/>',
+    chev: '<path d="m15 6-6 6 6 6"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    pause: '<path d="M8 5v14M16 5v14" stroke-width="3.2"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    back: '<path d="m14 6 6 6-6 6M20 12H4"/>',
+    fwd: '<path d="m10 6-6 6 6 6M4 12h16"/>',
+    trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+  };
+  const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+
   /* ---------- settings ---------- */
   const SKEY = "mws.settings";
-  const settings = Object.assign({ font: 19, theme: "auto", voice: "", recite: true, reciter: "Alafasy_128kbps", rate: 1, mode: "read", hidden: [] }, readJSON(SKEY, {}));
+  const settings = Object.assign({ font: 19, readFont: "naskh", theme: "auto", voice: "", recite: true, reciter: "Alafasy_128kbps", rate: 1, mode: "read", hidden: [] }, readJSON(SKEY, {}));
   function readJSON(k, d) {
     try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; }
   }
@@ -88,6 +116,7 @@
   function saveSettings() { writeJSON(SKEY, settings); applySettings(); }
   function applySettings() {
     document.documentElement.style.setProperty("--fs", settings.font + "px");
+    document.documentElement.setAttribute("data-font", settings.readFont === "amiri" ? "amiri" : "naskh");
     if (settings.theme === "auto") document.documentElement.removeAttribute("data-theme");
     else document.documentElement.setAttribute("data-theme", settings.theme);
   }
@@ -172,6 +201,7 @@
   function renderAuthBtn() {
     const b = $("#authBtn");
     if (!b) return;
+    b.hidden = auth.mode !== "firebase";
     if (auth.user) { b.textContent = (auth.user.name || "حسابي").split(" ")[0]; b.classList.add("primary"); }
     else { b.textContent = "دخول"; b.classList.remove("primary"); }
   }
@@ -236,7 +266,7 @@
     const r = parseRef(ref);
     $("#refBody").innerHTML = `<div class="ttl">${esc(refLabel(ref))}</div>
       <div class="ayat">${ay.map((x) => `${esc(x.t)} <span class="num">﴿${x.a}﴾</span>`).join(" ")}</div>
-      <div class="meta"><button class="btn" id="reciteBtn">▶ استماع للتلاوة</button>
+      <div class="meta"><button class="btn primary" id="reciteBtn">استماع للتلاوة</button>
       <a class="btn" target="_blank" rel="noopener" href="https://quran.com/${r.s}/${r.a}${r.b !== r.a ? "-" + r.b : ""}">quran.com ↗</a>
       <span>الرسم العثماني — مصحف المدينة (Tanzil)</span></div>`;
     $("#reciteBtn").onclick = () => window.Audio_ && Audio_.reciteRef(ref, $("#reciteBtn"));
@@ -263,7 +293,7 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal").forEach((m) => (m.hidden = true)); });
 
-  window.Core = { $, $$, esc, CATS, SUBCAT, chapters, chapterById, storyIndex, rich, plain, speechSegments, refLabel, ayatOf, parseRef,
+  window.Core = { icon, $, $$, esc, CATS, SUBCAT, chapters, chapterById, storyIndex, rich, plain, speechSegments, refLabel, ayatOf, parseRef,
     settings, saveSettings, applySettings, store, auth, initFirebase, openAuth, openModal, closeModal, toast, readJSON, writeJSON };
   applySettings();
 })();

@@ -1,6 +1,6 @@
 /* book3d: paginated 3D page-turning book (RTL), per chapter */
 (function () {
-  const { $, esc, CATS, chapters, chapterById, rich, store, toast } = Core;
+  const { $, esc, icon, CATS, chapters, chapterById, rich, store, toast } = Core;
   const TOK = /<button[^>]*>[\s\S]*?<\/button>|<span class="ayah-inline"[^>]*>[\s\S]*?<\/span>|[^\s<]+|\s+/g;
   let state = null;
 
@@ -85,8 +85,10 @@
     const vw = Math.min(window.innerWidth, document.documentElement.clientWidth);
     const vh = window.innerHeight;
     const double = vw >= 900;
-    const pw = double ? Math.min(520, Math.floor((vw - 100) / 2)) : Math.min(vw - 24, 560);
-    const ph = Math.max(420, Math.min(vh - 190, Math.round(pw * (double ? 1.42 : 1.55))));
+    // room taken by the app bar, chapter picker, page buttons and (on phones/tablets) the bottom tab bar
+    const chrome = vw >= 1025 ? 210 : 300;
+    const pw = double ? Math.min(520, Math.floor((vw - 100) / 2)) : Math.min(vw - 20, 560);
+    const ph = Math.max(360, Math.min(vh - chrome, Math.round(pw * (double ? 1.42 : 1.6))));
     return { double, pw, ph };
   }
 
@@ -101,12 +103,12 @@
     view.innerHTML = `<div class="book-stage">
       <div class="book-bar">
         <select id="bkCh">${chapters.map((c) => `<option value="${c.id}" ${c.id === ch.id ? "selected" : ""}>${esc(c.num)}. ${esc(c.title)}</option>`).join("")}</select>
-        <button class="pill-btn" id="bkMark">🔖 حفظ الصفحة</button>
-        <a class="pill-btn" href="#read-${ch.id}">📰 وضع المدونة</a>
+        <button class="pill-btn" id="bkMark" aria-label="حفظ الصفحة">${icon("bookmark")}<span>حفظ الصفحة</span></button>
+        <a class="pill-btn" href="#read-${ch.id}" aria-label="اقرأ كمقالات">${icon("read")}<span>مقالات</span></a>
       </div>
       <div class="book ${d.double ? "double" : "single"}" id="book" style="width:${d.double ? d.pw * 2 : d.pw}px;height:${d.ph}px"><div class="spine-shadow"></div></div>
-      <div class="book-nav"><button id="bkNext" title="التالي">‹</button><span id="bkPos" class="book-hint"></span><button id="bkPrev" title="السابق">›</button></div>
-      <div class="book-hint">اسحب أو انقر على حافة الصفحة لتقليبها · الأسهم في لوحة المفاتيح</div>
+      <div class="book-nav"><button id="bkPrev" title="الصفحة السابقة" aria-label="الصفحة السابقة">${icon("prev")}</button><span id="bkPos" class="book-hint"></span><button id="bkNext" title="الصفحة التالية" aria-label="الصفحة التالية">${icon("next")}</button></div>
+      <div class="book-hint">اسحب الصفحة أو اضغط على طرفها الأيسر للتالية</div>
     </div>`;
     const book = $("#book", view);
     const pageHTML = (p, i) => p ? `<div class="page ${p.title ? "title-page" : ""}">${p.title ? "" : `<div class="runner">${esc(ch.short || ch.title)}</div>`}<div class="content">${p.html}</div><div class="folio">${i + 1}</div></div>` : `<div class="page"></div>`;
@@ -136,6 +138,7 @@
         const flipped = j < s;
         L.classList.toggle("flipped", flipped);
         L.style.zIndex = j === animIdx ? 400 : flipped ? j + 1 : n - j + 1;
+        L.classList.toggle("turning", j === animIdx);
       });
       const first = d.double ? Math.max(0, 2 * s - 1) : s;
       const last = d.double ? Math.min(total, 2 * s + 1) : s + 1;

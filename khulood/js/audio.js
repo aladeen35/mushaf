@@ -101,7 +101,7 @@
   }
 
   function dock(show) { $("#audioDock").hidden = !show; }
-  function setPlayIcon() { $("#audPlay").textContent = P.playing && !P.paused ? "⏸" : "▶"; }
+  function setPlayIcon() { $("#audPlay").innerHTML = Core.icon(P.playing && !P.paused ? "pause" : "play"); }
 
   function playQueue(items, start = 0) {
     stop(true);
@@ -254,15 +254,15 @@
     const a = new Audio();
     let k = 0;
     const next = () => {
-      if (my !== reciteTok || k >= ay.length) { if (btn) btn.textContent = "▶ استماع للتلاوة"; return; }
+      if (my !== reciteTok || k >= ay.length) { if (btn) btn.textContent = "استماع للتلاوة"; return; }
       a.src = ayahUrl(ay[k].s, ay[k].a);
       a.onended = () => { k++; next(); };
       a.onerror = () => { if (btn) btn.textContent = "تعذر تحميل التلاوة (تحقق من الاتصال)"; };
       a.play().catch(a.onerror);
     };
     if (btn) {
-      btn.textContent = "⏹ إيقاف";
-      btn.onclick = () => { reciteTok++; a.pause(); btn.textContent = "▶ استماع للتلاوة"; btn.onclick = () => reciteRef(ref, btn); };
+      btn.textContent = "إيقاف التلاوة";
+      btn.onclick = () => { reciteTok++; a.pause(); btn.textContent = "استماع للتلاوة"; btn.onclick = () => reciteRef(ref, btn); };
     }
     next();
     Core.$("#refModal").addEventListener("click", function h(e) { if (e.target.closest("[data-close]") || e.target.id === "refModal") { reciteTok++; a.pause(); this.removeEventListener("click", h); } });

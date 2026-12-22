@@ -1,6 +1,6 @@
 /* reader: blog-style chapter view, story cards, quiz */
 (function () {
-  const { $, $$, esc, CATS, SUBCAT, chapters, chapterById, rich, store, settings, saveSettings, toast } = Core;
+  const { $, $$, esc, icon, CATS, SUBCAT, chapters, chapterById, rich, store, settings, saveSettings, toast } = Core;
 
   function catBadge(st) {
     const c = CATS[st.cat] || CATS.history;
@@ -17,10 +17,10 @@
       ${st.critique ? `<div class="critique">${rich(st.critique)}</div>` : ""}
       ${(st.refs || []).length ? `<div class="refs">${st.refs.map((r) => `<button class="ref" data-q="${esc(r)}">${esc(Core.refLabel(r))}</button>`).join("")}</div>` : ""}
       <div class="story-actions">
-        <button data-act="listen">🔊 استماع</button>
-        <button data-act="fav" class="${fav ? "on" : ""}">${fav ? "★ في المفضلة" : "☆ أضف للمفضلة"}</button>
-        <button data-act="mark">🔖 علامة توقف</button>
-        <button data-act="share">↗ مشاركة</button>
+        <button data-act="listen">${icon("listen")}<span>استماع</span></button>
+        <button data-act="fav" class="${fav ? "on" : ""}" aria-pressed="${fav}">${icon("star")}<span>${fav ? "في المفضلة" : "المفضلة"}</span></button>
+        <button data-act="mark">${icon("bookmark")}<span>توقفت هنا</span></button>
+        <button data-act="share">${icon("share")}<span>مشاركة</span></button>
       </div>
     </article>`;
   }
@@ -54,7 +54,7 @@
       const ex = qEl.querySelector(".explain"); ex.hidden = false; ex.textContent = q.explain || "";
       if (answered === ch.quiz.length) {
         store.quiz(ch.id, right);
-        box.querySelector("#quizScore").textContent = `النتيجة: ${right} من ${ch.quiz.length}${right === ch.quiz.length ? " — أحسنت! 🌿" : ""}`;
+        box.querySelector("#quizScore").textContent = `النتيجة: ${right} من ${ch.quiz.length}${right === ch.quiz.length ? " — أحسنت!" : ""}`;
       }
     });
   }
@@ -78,8 +78,8 @@
         <span class="legend" id="catFilter">${Object.entries(CATS).filter(([k]) => counts[k]).map(([k, c]) =>
           `<span class="chip toggle ${hidden.has(k) ? "off" : ""}" data-cat="${k}"><i style="background:var(--c-${k})"></i>${c.name} ${counts[k]}</span>`).join("")}</span>
         <span class="grow"></span>
-        <button class="pill-btn" id="listenAll">🔊 استمع للتبويب</button>
-        <a class="pill-btn" href="#book-${ch.id}">📖 وضع الكتاب</a>
+        <button class="pill-btn" id="listenAll" aria-label="استمع للتبويب">${icon("listen")}<span class="lbl">استمع</span></button>
+        <a class="pill-btn" href="#book-${ch.id}" aria-label="افتحه كتابًا">${icon("book")}<span class="lbl">كتاب</span></a>
       </div>
       <article class="article">
         <div class="kicker">التبويب ${esc(ch.num)} من ${chapters.length}${ch.era ? " · " + esc(ch.era) : ""}</div>
@@ -87,7 +87,7 @@
         ${ch.intro ? `<p class="lead">${rich(ch.intro)}</p>` : ""}
         ${(ch.sections || []).map((s) => `<section class="sec"><h2>${esc(s.h)}</h2>${(s.p || []).map((p) => `<p>${rich(p)}</p>`).join("")}
           ${(s.refs || []).length ? `<div class="refs">${s.refs.map((r) => `<button class="ref" data-q="${esc(r)}">${esc(Core.refLabel(r))}</button>`).join("")}</div>` : ""}</section>`).join("")}
-        ${(ch.stories || []).length ? `<h2>القصص والروايات (${ch.stories.length})</h2>` : ""}
+        ${(ch.stories || []).length ? `<h2>القصص والروايات <span class="count">${ch.stories.length}</span></h2><p class="hint" style="font-family:var(--ui)">لون الشريط الجانبي يدل على المصدر. اضغط على الألوان أعلى الصفحة لإظهارها أو إخفائها.</p>` : ""}
         <div id="stories">${(ch.stories || []).map((s) => storyHTML(s, ch)).join("")}</div>
         <div class="boxes">
           ${sm.khulasa ? `<div class="box wide"><h4>خلاصة الفصل</h4>${rich(sm.khulasa)}</div>` : ""}
@@ -99,8 +99,8 @@
         </div>
         ${quizHTML(ch)}
         <nav class="chapter-nav">
-          ${prev ? `<a class="btn" href="#read-${prev.id}">→ ${esc(prev.short || prev.title)}</a>` : "<span></span>"}
-          ${next ? `<a class="btn primary" href="#read-${next.id}">${esc(next.short || next.title)} ←</a>` : ""}
+          ${prev ? `<a class="btn" href="#read-${prev.id}"><span><small>السابق</small>${esc(prev.short || prev.title)}</span></a>` : "<span></span>"}
+          ${next ? `<a class="btn primary" href="#read-${next.id}"><span><small>التالي</small>${esc(next.short || next.title)}</span></a>` : ""}
         </nav>
       </article>${Explore.footer()}</div>`;
 
@@ -130,7 +130,7 @@
         Audio_.playQueue(all.map((x) => itemFor(x, ch)), all.indexOf(el));
       } else if (b.dataset.act === "fav") {
         const on = store.toggleFav(id);
-        b.classList.toggle("on", on); b.textContent = on ? "★ في المفضلة" : "☆ أضف للمفضلة";
+        b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("span").textContent = on ? "في المفضلة" : "المفضلة";
         toast(on ? "أُضيفت إلى المفضلة" : "أُزيلت من المفضلة");
       } else if (b.dataset.act === "mark") {
         store.setBookmark("read:" + ch.id, { type: "read", chapter: ch.id, story: id, title: st.title, chTitle: ch.title });

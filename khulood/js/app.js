@@ -9,7 +9,7 @@
   }
   $("#menuBtn").onclick = () => drawer(true);
   $("#scrim").onclick = () => drawer(false);
-  $("#toc").innerHTML = `<div class="drawer-links"><a href="#home">الرئيسية</a><a href="#compare">المقارنة</a><a href="#tree">الأنساب</a><a href="#atlas">الأطلس</a><a href="#saved">محفوظاتي</a><a href="#book-${(chapters[0] || {}).id}">وضع الكتاب</a><a href="about.html">عن المطور والمنظومة</a><a href="privacy.html">سياسة الخصوصية</a></div>` +
+  $("#toc").innerHTML = `<div class="drawer-links"><a href="#home">الرئيسية</a><a href="#book-${(chapters[0] || {}).id}">الكتاب</a><a href="#compare">المقارنة</a><a href="#tree">الأنساب</a><a href="#atlas">الأطلس</a><a href="#saved">محفوظاتي</a><a href="#tools">الأدوات</a><a href="about.html">عن التطبيق</a><a href="privacy.html">الخصوصية</a></div><div class="kicker" style="margin:4px 6px 6px">التبويبات</div>` +
     chapters.map((c) => `<li><a href="#read-${c.id}" data-ch="${c.id}"><span class="n">${esc(c.num)}</span><span>${esc(c.title)}</span></a></li>`).join("");
   $("#toc").onclick = (e) => { if (e.target.closest("a")) drawer(false); };
 
@@ -21,7 +21,10 @@
     let a = rest, b;
     if (r === "read") { a = rest.slice(0, 4); b = rest.length > 4 ? rest : undefined; }
     if (r === "book") { const bm = /^(ch\d\d)(?:-p(\d+))?$/.exec(rest) || []; a = bm[1]; b = bm[2]; }
-    $$("[data-nav]").forEach((x) => x.classList.toggle("on", x.dataset.nav === (r || "home")));
+    const navKey = r || "home";
+    const tabKey = ["compare", "tree", "atlas"].includes(navKey) ? "tools" : navKey;
+    $$(".topnav [data-nav]").forEach((x) => x.classList.toggle("on", x.dataset.nav === navKey));
+    $$(".tabbar [data-nav]").forEach((x) => x.classList.toggle("on", x.dataset.nav === tabKey));
     $$("#toc a[data-ch]").forEach((x) => x.classList.toggle("on", x.dataset.ch === a));
     view.onclick = null;
     if (r === "read") Reader.renderChapter(view, a, b);
@@ -30,6 +33,7 @@
     else if (r === "tree") Explore.tree(view);
     else if (r === "atlas") Explore.atlas(view);
     else if (r === "saved") Explore.saved(view);
+    else if (r === "tools") Explore.tools(view);
     else Explore.home(view);
     if (r !== "read") window.scrollTo(0, 0);
     document.body.dataset.route = r || "home";
@@ -41,20 +45,29 @@
   Core.store.on(() => { if ((location.hash || "").startsWith("#saved")) Explore.saved(view); });
 
   /* settings */
-  $("#settingsBtn").onclick = () => {
+  const syncSettingsUI = () => {
     $("#setFont").value = settings.font;
+    $("#fontVal").textContent = settings.font + "px";
     $$("#setTheme button").forEach((b) => b.classList.toggle("on", b.dataset.v === settings.theme));
+    $$("#setReadFont button").forEach((b) => b.classList.toggle("on", b.dataset.v === (settings.readFont || "naskh")));
+  };
+  $("#settingsBtn").onclick = () => {
+    syncSettingsUI();
     $("#setRecite").checked = !!settings.recite;
     $("#setReciter").value = settings.reciter;
     Audio_.loadVoices();
     Core.openModal("settingsModal");
   };
-  $("#setFont").oninput = (e) => { settings.font = +e.target.value; saveSettings(); };
+  $("#setFont").oninput = (e) => { settings.font = +e.target.value; saveSettings(); syncSettingsUI(); };
   $("#setFont").onchange = () => { if (location.hash.startsWith("#book")) route(); };
   $("#setTheme").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    settings.theme = settings.theme === b.dataset.v ? "auto" : b.dataset.v; saveSettings();
-    $$("#setTheme button").forEach((x) => x.classList.toggle("on", x.dataset.v === settings.theme));
+    settings.theme = b.dataset.v; saveSettings(); syncSettingsUI();
+  };
+  $("#setReadFont").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    settings.readFont = b.dataset.v; saveSettings(); syncSettingsUI();
+    if (location.hash.startsWith("#book")) route();
   };
   $("#setVoice").onchange = (e) => { settings.voice = e.target.value; saveSettings(); };
   $("#setRecite").onchange = (e) => { settings.recite = e.target.checked; saveSettings(); };

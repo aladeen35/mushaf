@@ -1,63 +1,83 @@
 /* explore: home, compare, genealogy tree + timeline, atlas, saved, search */
 (function () {
-  const { $, $$, esc, CATS, chapters, chapterById, storyIndex, rich, store } = Core;
-  const APK_URL = "https://aladeen35.github.io/mushaf/khulood/khulood-1.0.0.apk";
+  const { $, $$, esc, icon, CATS, chapters, chapterById, storyIndex, rich, store } = Core;
+  const APK_URL = "https://aladeen35.github.io/mushaf/khulood/khulood-2.0.0.apk";
   const X = window.EXTRA || { compare: [], tree: { nodes: [], edges: [], timeline: [] }, places: [] };
 
   /* ---------- home ---------- */
+  const TOOLS = [
+    { href: "#compare", ic: "compare", t: "المقارنة الرباعية", d: "الحدث الواحد في أربعة مصادر متجاورة" },
+    { href: "#tree", ic: "tree", t: "شجرة الأنساب والتسلسل", d: "الثابت بخط متصل، والمختلف فيه متقطع" },
+    { href: "#atlas", ic: "map", t: "الأطلس المحقق", d: "مواقع قطعية وراجحة وظنية" },
+    { href: "#saved", ic: "star", t: "محفوظاتي", d: "المفضلة وأماكن التوقف" },
+  ];
+  const toolCards = () => TOOLS.map((x) => `<a href="${x.href}" class="tool"><span class="ti">${icon(x.ic)}</span><span><b>${x.t}</b><small>${x.d}</small></span></a>`).join("");
+
   function home(view) {
     const nst = chapters.reduce((a, c) => a + (c.stories || []).length, 0);
     const words = chapters.reduce((a, c) => a + JSON.stringify(c).split(/\s+/).length, 0);
     const p = store.data.progress || {};
     const last = p.lastChapter && chapterById[p.lastChapter];
     const lastStory = p.lastStory && storyIndex[p.lastStory];
+    const start = (last || chapters[0] || {}).id || "ch01";
     view.innerHTML = `<div class="hero-band"><div class="wrap hero">
       <div>
-        <div class="kicker gold">خلود · لتخليد ذكرى الأنبياء والتابعين</div>
+        <div class="kicker">لتخليد ذكرى الأنبياء والتابعين</div>
         <h1>موسوعة الأنبياء والرسل والصالحين</h1>
-        <p>من بداية الخلق إلى العصر الحاضر، بمنظور إسلامي سني يميّز بين القطعي والمظنون والمنقول المختلف فيه، ويعرض كل قصة بلون مصدرها.</p>
+        <p>من بداية الخلق إلى العصر الحاضر. كل قصة تظهر بلون مصدرها، فتعرف ما ثبت بالقرآن والسنة، وما نُقل عن أهل الكتاب، وما رواه المؤرخون.</p>
         <div class="cta">
-          <a class="btn gold" href="#book-${(last || chapters[0] || {}).id || "ch01"}">📖 افتح الكتاب</a>
-          <a class="btn light" href="#read-${(last || chapters[0] || {}).id || "ch01"}">📰 القراءة كمدونة</a>
-          ${window.AndroidTTS ? "" : `<a class="btn light" href="${APK_URL}" target="_blank" rel="noopener">⬇ تطبيق أندرويد</a>`}
+          <a class="btn gold" href="#book-${start}">${icon("book")}افتح الكتاب</a>
+          <a class="btn light" href="#read-${start}">${icon("read")}اقرأ كمقالات</a>
         </div>
+        ${window.AndroidTTS ? "" : `<p style="margin-top:10px"><a href="${APK_URL}" style="color:#f6e7bf;font-size:14px">تنزيل تطبيق أندرويد</a></p>`}
       </div>
-      <div class="hero-cover"><img src="img/khulood-logo.webp" alt="شعار خلود — لتخليد ذكرى الأنبياء والتابعين"><div class="s">موسوعة الأنبياء والرسل والصالحين<br>ترتيب م. علاء الدين البشري عمر</div></div>
+      <div class="hero-cover"><img src="img/khulood-logo.webp" alt="شعار خلود: لتخليد ذكرى الأنبياء والتابعين" width="300" height="300"><div class="s">موسوعة الأنبياء والرسل والصالحين<br>ترتيب م. علاء الدين البشري عمر</div></div>
     </div></div>
     <div class="wrap">
       ${last ? `<a class="continue" href="${p.mode === "book" ? "#book-" + last.id : "#read-" + (lastStory ? p.lastStory : last.id)}">
-        <span style="font-size:26px">🔖</span><span><b>تابع من حيث توقفت</b><br><small>${esc(last.title)}${lastStory ? " — " + esc(lastStory.story.title) : ""}</small></span></a>` : ""}
+        <span class="ci">${icon("bookmark")}</span><span class="grow"><b>تابع من حيث توقفت</b><small>${esc(last.title)}${lastStory ? " · " + esc(lastStory.story.title) : ""}</small></span></a>` : ""}
       <div class="stats">
         <div class="stat"><b>${chapters.length}</b><span>تبويبًا</span></div>
-        <div class="stat"><b>${nst}</b><span>قصة ورواية</span></div>
-        <div class="stat"><b>≈${Math.round(words / 250)}</b><span>صفحة</span></div>
-        <div class="stat"><b>${Object.keys(QURAN.ayat).length}</b><span>آية موثقة</span></div>
-      </div>
-      <h2 class="section-title">مفتاح الألوان</h2>
-      <div class="legend">${Object.entries(CATS).map(([k, c]) => `<span class="chip"><i style="background:var(--c-${k})"></i><b>${c.color}</b> — ${c.name}: ${c.short}</span>`).join("")}</div>
-      <h2 class="section-title">أدوات الباحث</h2>
-      <div class="tools-grid">
-        <a href="#compare" class="tool"><span>⚖</span><b>المقارنة الرباعية</b><small>الحدث الواحد في أربعة مصادر</small></a>
-        <a href="#tree" class="tool"><span>🌳</span><b>شجرة الأنساب</b><small>الثابت بخط متصل والمختلف فيه متقطع</small></a>
-        <a href="#atlas" class="tool"><span>🗺</span><b>الأطلس المحقق</b><small>قطعي · راجح · ظني</small></a>
-        <a href="#saved" class="tool"><span>★</span><b>محفوظاتي</b><small>المفضلة وأماكن التوقف</small></a>
+        <div class="stat"><b>${nst}</b><span>قصة</span></div>
+        <div class="stat"><b>${Math.round(words / 250)}</b><span>صفحة</span></div>
+        <div class="stat"><b>${Object.keys(QURAN.ayat).length}</b><span>آية</span></div>
       </div>
       <h2 class="section-title">التبويبات</h2>
-      <div class="ch-grid">${chapters.map((c) => {
+      <div class="ch-list">${chapters.map((c) => {
         const cnt = Reader.countCats(c); const tot = (c.stories || []).length || 1;
-        return `<a class="ch-card" href="#read-${c.id}"><div class="n">التبويب ${esc(c.num)}</div><h3>${esc(c.title)}</h3>
-          <div class="bar">${Object.keys(CATS).map((k) => cnt[k] ? `<i style="width:${(cnt[k] / tot) * 100}%;background:var(--c-${k})"></i>` : "").join("")}</div>
-          <div class="meta">${(c.stories || []).length} قصة${store.data.quiz[c.id] != null ? ` · الاختبار ${store.data.quiz[c.id]}/${(c.quiz || []).length}` : ""}</div></a>`;
+        const q = store.data.quiz[c.id];
+        return `<a class="ch-card" href="#read-${c.id}"><span class="n">${esc(c.num)}</span><span class="grow"><h3>${esc(c.title)}</h3>
+          <span class="bar">${Object.keys(CATS).map((k) => cnt[k] ? `<i style="width:${(cnt[k] / tot) * 100}%;background:var(--c-${k})"></i>` : "").join("")}</span>
+          <span class="meta">${(c.stories || []).length} قصة${q != null ? ` · الاختبار ${q} من ${(c.quiz || []).length}` : ""}</span></span>${icon("chev").replace('class="i"', 'class="i chev"')}</a>`;
       }).join("")}</div>
+      <h2 class="section-title">مفتاح الألوان</h2>
+      <div class="key">${Object.entries(CATS).map(([k, c]) => `<div class="key-row" style="--cat:var(--c-${k})"><b>${c.color}</b><span><strong>${c.name}</strong>: ${c.short}</span></div>`).join("")}</div>
+      <h2 class="section-title">أدوات الباحث</h2>
+      <div class="tools-grid">${toolCards()}</div>
       ${footer()}
     </div>`;
+  }
+
+  function tools(view) {
+    view.innerHTML = `<div class="wrap narrow tools-page">
+      <h1 class="page-title">الأدوات</h1>
+      <p class="hint">أدوات تساعدك على المقارنة بين الروايات، وتتبّع الأنساب والأزمنة، ومعرفة الأماكن ودرجة ثبوتها.</p>
+      <div class="tools-grid">${toolCards()}
+        <a href="#" class="tool" id="toolSearch"><span class="ti">${icon("search")}</span><span><b>البحث</b><small>ابحث في كل القصص والفصول</small></span></a>
+        <a href="about.html" class="tool"><span class="ti">${icon("info")}</span><span><b>عن التطبيق</b><small>المطوّر، والمنهج، والخصوصية</small></span></a>
+      </div>
+      <h2 class="section-title">مفتاح الألوان</h2>
+      <div class="key">${Object.entries(CATS).map(([k, c]) => `<div class="key-row" style="--cat:var(--c-${k})"><b>${c.color}</b><span><strong>${c.name}</strong>: ${c.short}</span></div>`).join("")}</div>
+      ${footer()}
+    </div>`;
+    $("#toolSearch", view).onclick = (e) => { e.preventDefault(); $("#searchBtn").click(); };
   }
   function footer() {
     return `<footer class="credits">
       <div class="credit-book"><img src="img/khulood-logo.webp" alt="خلود"><div><b>خلود</b> — موسوعة الأنبياء والرسل والصالحين<br>
         <small>ترتيب المهندس علاء الدين البشري عمر، صدقة جارية عن روح والده وأجداده وموتى المسلمين. جُمعت وحُررت بمساعدة الذكاء الاصطناعي مع مراجعة المصادر.</small></div></div>
       <div class="credit-co"><img src="img/bushra-tech.webp" alt="البشرى للتكنولوجيا"><div>من إنتاج<br><b>البشرى للتكنولوجيا</b><br><small dir="ltr">Al‑Bushra Technology · Building meaningful digital products</small></div></div>
-      <div class="legal-links"><a class="btn" href="about.html">عن المطور والمنظومة</a><a class="btn" href="privacy.html">سياسة الخصوصية</a></div>
+      <div class="legal-links"><a class="btn" href="about.html">عن التطبيق والمطوّر</a><a class="btn" href="privacy.html">سياسة الخصوصية</a></div>
     </footer>`;
   }
 
@@ -74,7 +94,7 @@
         const col = cur.cols[k]; if (!col) return "";
         return `<div class="cmp-col" data-cat="${k}"><h4>${CATS[k].color} — ${CATS[k].name}</h4><div class="src">${esc(col.source)}</div><div>${rich(col.text)}</div></div>`;
       }).join("")}</div>
-      ${cur.chapter && chapterById[cur.chapter] ? `<p style="margin-top:14px"><a class="btn" href="#read-${cur.chapter}">اقرأ التبويب كاملًا ←</a></p>` : ""}
+      ${cur.chapter && chapterById[cur.chapter] ? `<p style="margin-top:14px"><a class="btn primary" href="#read-${cur.chapter}">اقرأ التبويب كاملًا</a></p>` : ""}
     </div>`;
     $(".cmp-tabs", view).onclick = (e) => { const b = e.target.closest("button"); if (b) location.hash = "#compare-" + b.dataset.id; };
   }
@@ -188,24 +208,28 @@
     const d = store.data;
     const favs = Object.keys(d.favorites).filter((id) => storyIndex[id]).sort((a, b) => d.favorites[b] - d.favorites[a]);
     const marks = Object.entries(d.bookmarks).sort((a, b) => b[1].ts - a[1].ts);
+    const fb = Core.auth.mode === "firebase";
     view.innerHTML = `<div class="wrap narrow">
       <h1 class="page-title">محفوظاتي</h1>
-      <p class="hint">${Core.auth.user ? "متزامنة مع حسابك." : `محفوظة على هذا الجهاز — <a href="#" id="loginLink">سجّل الدخول</a> للمزامنة بين الأجهزة.`}</p>
-      <h2 class="section-title">أماكن التوقف (${marks.length})</h2>
-      <div class="saved-list">${marks.length ? marks.map(([k, m]) => `<div class="continue"><span style="font-size:22px">🔖</span>
-        <a style="flex:1;text-decoration:none;color:inherit" href="${m.type === "book" ? `#book-${m.chapter}-p${m.page}` : `#read-${m.story || m.chapter}`}"><b>${esc(m.title)}</b><br><small>${esc(m.chTitle || "")} · ${m.type === "book" ? "وضع الكتاب" : "وضع المدونة"}</small></a>
-        <button class="icon-btn" data-del="${esc(k)}" title="حذف">✕</button></div>`).join("") : `<div class="empty">لا توجد علامات بعد. استخدم زر 🔖 في القصة أو في وضع الكتاب.</div>`}</div>
-      <h2 class="section-title">القصص المفضلة (${favs.length})</h2>
-      <div class="article">${favs.length ? favs.map((id) => { const { story, chapter } = storyIndex[id]; return `<div class="kicker"><a href="#read-${id}">${esc(chapter.title)}</a></div>` + Reader.storyHTML(story, chapter); }).join("") : `<div class="empty" style="font-family:var(--ui);font-size:15px">لا توجد قصص مفضلة بعد. اضغط ☆ على أي قصة.</div>`}</div>
+      <p class="hint">${Core.auth.user ? "متزامنة مع حسابك على كل أجهزتك." : fb ? `محفوظة على هذا الجهاز. <a href="#" id="loginLink">سجّل الدخول</a> لمزامنتها بين أجهزتك.` : `محفوظة على هذا الجهاز تلقائيًا.${window.AndroidTTS ? "" : ` <a href="#" id="loginLink">نسخة احتياطية</a>`}`}</p>
+      <h2 class="section-title">أماكن التوقف <span class="count">${marks.length}</span></h2>
+      <div class="saved-list">${marks.length ? marks.map(([k, m]) => `<div class="mark-row"><span class="ci" style="color:var(--gold-ink)">${icon("bookmark")}</span>
+        <a href="${m.type === "book" ? `#book-${m.chapter}-p${m.page}` : `#read-${m.story || m.chapter}`}"><b>${esc(m.title)}</b><small>${esc(m.chTitle || "")} · ${m.type === "book" ? "الكتاب" : "المقالات"}</small></a>
+        <button class="icon-btn" data-del="${esc(k)}" aria-label="حذف العلامة">${icon("trash")}</button></div>`).join("") : `<div class="empty">لا توجد علامات بعد. اضغط «توقفت هنا» تحت أي قصة، أو «حفظ الصفحة» في الكتاب.</div>`}</div>
+      <h2 class="section-title">القصص المفضلة <span class="count">${favs.length}</span></h2>
+      <div class="article">${favs.length ? favs.map((id) => { const { story, chapter } = storyIndex[id]; return `<div class="kicker" style="font-family:var(--ui);margin-top:14px"><a href="#read-${id}">${esc(chapter.title)}</a></div>` + Reader.storyHTML(story, chapter); }).join("") : `<div class="empty" style="font-family:var(--ui);font-size:15px">لا توجد قصص مفضلة بعد. اضغط زر «المفضلة» تحت أي قصة.</div>`}</div>
     </div>`;
     view.onclick = (e) => {
       const del = e.target.closest("[data-del]");
       if (del) { store.removeBookmark(del.dataset.del); saved(view); return; }
       if (e.target.id === "loginLink") { e.preventDefault(); Core.openAuth(); return; }
-      const fav = e.target.closest('[data-act="fav"]');
-      if (fav) { store.toggleFav(fav.closest(".story").dataset.id); saved(view); return; }
-      const listen = e.target.closest('[data-act="listen"]');
-      if (listen) { const el = listen.closest(".story"); const s = storyIndex[el.dataset.id]; Audio_.playQueue([{ el, body: el.querySelector(".body"), id: s.story.id, chapter: s.chapter.id, title: s.story.title, sub: CATS[s.story.cat].name }]); }
+      const act = e.target.closest("[data-act]");
+      if (!act) return;
+      const el = act.closest(".story"); const s = storyIndex[el.dataset.id];
+      if (act.dataset.act === "fav") { store.toggleFav(el.dataset.id); saved(view); }
+      else if (act.dataset.act === "listen") Audio_.playQueue([{ el, body: el.querySelector(".body"), id: s.story.id, chapter: s.chapter.id, title: s.story.title, sub: CATS[s.story.cat].name }]);
+      else if (act.dataset.act === "mark") { store.setBookmark("read:" + s.chapter.id, { type: "read", chapter: s.chapter.id, story: s.story.id, title: s.story.title, chTitle: s.chapter.title }); saved(view); }
+      else if (act.dataset.act === "share") location.hash = "#read-" + s.story.id;
     };
   }
 
@@ -246,5 +270,5 @@
     out.onclick = (e) => { if (e.target.closest("a")) Core.closeModal("searchModal"); };
   }
 
-  window.Explore = { footer, home, compare, tree, atlas, saved, wireSearch };
+  window.Explore = { footer, tools, home, compare, tree, atlas, saved, wireSearch };
 })();

@@ -1,0 +1,12 @@
+<ar>
+الإصدار الأول على Google Play:
+• تصميم جديد مريح للجوال مع شريط سفلي وزر الكتاب في الوسط
+• خط نسخ واضح للقراءة، ويعمل كاملًا دون إنترنت
+• الاستماع إلى القصص بصوت جهازك العربي مع تلوين الكلمة المنطوقة
+</ar>
+<en-US>
+First release on Google Play:
+• New phone-friendly design with a bottom bar and the book in the centre
+• Clear Naskh reading font; the whole book works offline
+• Read-aloud with your phone's Arabic voice, highlighting each word
+</en-US>
