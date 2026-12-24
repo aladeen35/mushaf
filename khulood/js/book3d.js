@@ -86,7 +86,7 @@
     const vh = window.innerHeight;
     const double = vw >= 900;
     // room taken by the app bar, chapter picker, page buttons and (on phones/tablets) the bottom tab bar
-    const chrome = vw >= 1025 ? 210 : 300;
+    const chrome = 300;
     const pw = double ? Math.min(520, Math.floor((vw - 100) / 2)) : Math.min(vw - 20, 560);
     const ph = Math.max(360, Math.min(vh - chrome, Math.round(pw * (double ? 1.42 : 1.6))));
     return { double, pw, ph };
@@ -100,11 +100,10 @@
     const total = pages.length;
     const bm = store.data.bookmarks["book:" + ch.id];
     let start = startPage != null ? startPage : bm ? bm.page : 0;
-    view.innerHTML = `<div class="book-stage">
+    view.innerHTML = `${Core.pageHead("الكتاب", { back: "#read-" + ch.id, sub: ch.short || ch.title, action: `<button class="circle" id="bkMark" aria-label="حفظ الصفحة" title="حفظ الصفحة">${icon("bookmark")}</button>` })}
+    <div class="book-stage">
       <div class="book-bar">
         <select id="bkCh">${chapters.map((c) => `<option value="${c.id}" ${c.id === ch.id ? "selected" : ""}>${esc(c.num)}. ${esc(c.title)}</option>`).join("")}</select>
-        <button class="pill-btn" id="bkMark" aria-label="حفظ الصفحة">${icon("bookmark")}<span>حفظ الصفحة</span></button>
-        <a class="pill-btn" href="#read-${ch.id}" aria-label="اقرأ كمقالات">${icon("read")}<span>مقالات</span></a>
       </div>
       <div class="book ${d.double ? "double" : "single"}" id="book" style="width:${d.double ? d.pw * 2 : d.pw}px;height:${d.ph}px"><div class="spine-shadow"></div></div>
       <div class="book-nav"><button id="bkPrev" title="الصفحة السابقة" aria-label="الصفحة السابقة">${icon("prev")}</button><span id="bkPos" class="book-hint"></span><button id="bkNext" title="الصفحة التالية" aria-label="الصفحة التالية">${icon("next")}</button></div>

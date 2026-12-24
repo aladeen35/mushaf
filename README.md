@@ -13,7 +13,7 @@
 
 ### 🌐 [افتح بُشرى في المتصفّح](https://aladeen35.github.io/mushaf/app/)
 
-[صفحة التطبيق](https://aladeen35.github.io/mushaf/) • [📖 خلود: موسوعة الأنبياء](https://aladeen35.github.io/mushaf/khulood/) ([⬇️ APK 2.0.0](https://aladeen35.github.io/mushaf/khulood/khulood-2.0.0.apk) • قريباً على Google Play) • [سجلّ النسخ](https://aladeen35.github.io/mushaf/#changelog) • [ملصق للطباعة](https://aladeen35.github.io/mushaf/assets/bushra-poster.pdf)
+[صفحة التطبيق](https://aladeen35.github.io/mushaf/) • [📖 خلود: موسوعة الأنبياء](https://aladeen35.github.io/mushaf/khulood/) ([⬇️ APK 2.1.0](https://aladeen35.github.io/mushaf/khulood/khulood-2.1.0.apk) • قريباً على Google Play) • [سجلّ النسخ](https://aladeen35.github.io/mushaf/#changelog) • [ملصق للطباعة](https://aladeen35.github.io/mushaf/assets/bushra-poster.pdf)
 
 </div>
 

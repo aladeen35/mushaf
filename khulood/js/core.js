@@ -101,8 +101,20 @@
     fwd: '<path d="m10 6-6 6 6 6M4 12h16"/>',
     trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+    settings: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>',
+    font: '<path d="M3 19 8.5 5h1L15 19M5.2 14h7.6"/><path d="M15.5 19c0-2 1.3-3.2 3.3-3.2 1.2 0 2.2.5 2.2.5V19M21 13.3c0-1.6-1-2.4-2.4-2.4-1 0-1.9.4-2.5 1"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/>',
+    arrowup: '<path d="M7 17 17 7M9 7h8v8"/>',
   };
   const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ""}</svg>`;
+
+  /* page header on the navy band: round back button · centred title · round action */
+  function pageHead(title, o = {}) {
+    const act = o.action || `<span class="circle ghost" aria-hidden="true"></span>`;
+    return `<header class="phead"><a class="circle" href="${o.back || "#home"}" aria-label="رجوع">${icon("back")}</a>
+      <div class="phead-t"><h1>${esc(title)}</h1>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>${act}</header>`;
+  }
+  const circleBtn = (ic, label, attrs = "") => `<button class="circle" aria-label="${label}" title="${label}" ${attrs}>${icon(ic)}</button>`;
 
   /* ---------- settings ---------- */
   const SKEY = "mws.settings";
@@ -293,7 +305,7 @@
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $$(".modal").forEach((m) => (m.hidden = true)); });
 
-  window.Core = { icon, $, $$, esc, CATS, SUBCAT, chapters, chapterById, storyIndex, rich, plain, speechSegments, refLabel, ayatOf, parseRef,
+  window.Core = { icon, pageHead, circleBtn, $, $$, esc, CATS, SUBCAT, chapters, chapterById, storyIndex, rich, plain, speechSegments, refLabel, ayatOf, parseRef,
     settings, saveSettings, applySettings, store, auth, initFirebase, openAuth, openModal, closeModal, toast, readJSON, writeJSON };
   applySettings();
 })();

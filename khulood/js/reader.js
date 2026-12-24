@@ -73,7 +73,8 @@
     const counts = countCats(ch);
     const hidden = new Set(settings.hidden || []);
     const sm = ch.summary || {};
-    view.innerHTML = `<div class="wrap narrow">
+    view.innerHTML = `${Core.pageHead("التبويب " + ch.num + " من " + chapters.length, { back: "#chapters", sub: ch.era || "", action: Core.circleBtn("font", "حجم الخط والمظهر", 'data-open="settings"') })}
+    <section class="sheet"><div class="wrap narrow">
       <div class="reader-tools">
         <span class="legend" id="catFilter">${Object.entries(CATS).filter(([k]) => counts[k]).map(([k, c]) =>
           `<span class="chip toggle ${hidden.has(k) ? "off" : ""}" data-cat="${k}"><i style="background:var(--c-${k})"></i>${c.name} ${counts[k]}</span>`).join("")}</span>
@@ -82,7 +83,6 @@
         <a class="pill-btn" href="#book-${ch.id}" aria-label="افتحه كتابًا">${icon("book")}<span class="lbl">كتاب</span></a>
       </div>
       <article class="article">
-        <div class="kicker">التبويب ${esc(ch.num)} من ${chapters.length}${ch.era ? " · " + esc(ch.era) : ""}</div>
         <h1>${esc(ch.title)}</h1>
         ${ch.intro ? `<p class="lead">${rich(ch.intro)}</p>` : ""}
         ${(ch.sections || []).map((s) => `<section class="sec"><h2>${esc(s.h)}</h2>${(s.p || []).map((p) => `<p>${rich(p)}</p>`).join("")}
@@ -102,7 +102,7 @@
           ${prev ? `<a class="btn" href="#read-${prev.id}"><span><small>السابق</small>${esc(prev.short || prev.title)}</span></a>` : "<span></span>"}
           ${next ? `<a class="btn primary" href="#read-${next.id}"><span><small>التالي</small>${esc(next.short || next.title)}</span></a>` : ""}
         </nav>
-      </article>${Explore.footer()}</div>`;
+      </article>${Explore.footer()}</div></section>`;
 
     applyFilter(view);
     wireQuiz(view, ch);

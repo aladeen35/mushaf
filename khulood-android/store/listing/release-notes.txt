@@ -1,12 +1,14 @@
 <ar>
-الإصدار الأول على Google Play:
-• تصميم جديد مريح للجوال مع شريط سفلي وزر الكتاب في الوسط
-• خط نسخ واضح للقراءة، ويعمل كاملًا دون إنترنت
-• الاستماع إلى القصص بصوت جهازك العربي مع تلوين الكلمة المنطوقة
+الإصدار 2.1.0:
+• تصميم جديد بالكامل: واجهة كحلية بزجاج ضبابي وأوراق فاتحة مريحة للقراءة
+• صفحة رئيسية جديدة فيها بطاقة «تابع القراءة» وقائمة التبويبات
+• شجرة أنساب تُبرز نسب أي اسم تضغطه، وتسلسل زمني بخطوات واضحة
+• أطلس جديد بعلامات مضيئة وأسماء تظهر عند التكبير
 </ar>
 <en-US>
-First release on Google Play:
-• New phone-friendly design with a bottom bar and the book in the centre
-• Clear Naskh reading font; the whole book works offline
-• Read-aloud with your phone's Arabic voice, highlighting each word
+Version 2.1.0:
+• A complete redesign: navy frosted-glass look with light, comfortable reading sheets
+• New home screen with a "continue reading" card and the chapter list
+• Family tree that highlights the lineage of any name you tap, and a clearer timeline
+• New map with glowing markers and names that appear as you zoom in
 </en-US>

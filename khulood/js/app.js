@@ -22,7 +22,7 @@
     if (r === "read") { a = rest.slice(0, 4); b = rest.length > 4 ? rest : undefined; }
     if (r === "book") { const bm = /^(ch\d\d)(?:-p(\d+))?$/.exec(rest) || []; a = bm[1]; b = bm[2]; }
     const navKey = r || "home";
-    const tabKey = ["compare", "tree", "atlas"].includes(navKey) ? "tools" : navKey;
+    const tabKey = ["compare", "tree", "atlas"].includes(navKey) ? "tools" : navKey === "read" ? "chapters" : navKey;
     $$(".topnav [data-nav]").forEach((x) => x.classList.toggle("on", x.dataset.nav === navKey));
     $$(".tabbar [data-nav]").forEach((x) => x.classList.toggle("on", x.dataset.nav === tabKey));
     $$("#toc a[data-ch]").forEach((x) => x.classList.toggle("on", x.dataset.ch === a));
@@ -34,13 +34,37 @@
     else if (r === "atlas") Explore.atlas(view);
     else if (r === "saved") Explore.saved(view);
     else if (r === "tools") Explore.tools(view);
+    else if (r === "chapters") Explore.chaptersPage(view);
     else Explore.home(view);
+    // pages that render their own title get the shared navy header + light sheet
+    const parent = { compare: "#tools", tree: "#tools", atlas: "#tools", saved: "#home" }[r];
+    if (parent) frame(parent);
     if (r !== "read") window.scrollTo(0, 0);
     document.body.dataset.route = r || "home";
     const lc = (Core.store.data.progress || {}).lastChapter || (chapters[0] || {}).id;
-    $("#tabRead").href = "#read-" + ((r === "read" || r === "book") && a ? a : lc);
     $("#tabBook").href = "#book-" + ((r === "read" || r === "book") && a ? a : lc);
   }
+  function frame(back) {
+    const t = view.querySelector(".page-title");
+    if (!t) return;
+    const wrap = t.closest(".wrap");
+    const head = document.createElement("div");
+    head.innerHTML = Core.pageHead(t.textContent, { back });
+    t.remove();
+    const sheet = document.createElement("section");
+    sheet.className = "sheet";
+    wrap.parentNode.insertBefore(sheet, wrap);
+    sheet.appendChild(wrap);
+    view.insertBefore(head.firstElementChild, sheet);
+  }
+  // round buttons in the headers reuse the (hidden) app-bar actions
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open]");
+    if (!b) return;
+    e.preventDefault();
+    const target = { search: "#searchBtn", settings: "#settingsBtn", drawer: "#menuBtn" }[b.dataset.open];
+    if (target) $(target).click();
+  });
   window.addEventListener("hashchange", route);
   Core.store.on(() => { if ((location.hash || "").startsWith("#saved")) Explore.saved(view); });
 
