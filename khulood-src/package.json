@@ -1,0 +1,21 @@
+{
+  "name": "khulood-src",
+  "version": "3.0.0",
+  "private": true,
+  "description": "خلود — مصدر الموسوعة والتطبيق: المحتوى، والشيفرة، وأدوات البناء. الناتج يُكتب في ../khulood",
+  "scripts": {
+    "data": "python3 tools/build_data.py",
+    "app": "node tools/build_app.mjs",
+    "build": "npm run data && npm run app",
+    "serve": "python3 -m http.server 8766 --directory .."
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "quran-json": "3.1.2",
+    "lucide-static": "1.96.0",
+    "@fontsource-variable/readex-pro": "5.3.1",
+    "@fontsource/noto-naskh-arabic": "5.3.1",
+    "@fontsource/amiri-quran": "5.3.1",
+    "@fontsource/amiri": "5.3.1"
+  }
+}
