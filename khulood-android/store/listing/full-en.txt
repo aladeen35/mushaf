@@ -9,7 +9,7 @@ Every story is colour-coded by its source
 Show or hide any colour to read only what is established, or to compare accounts.
 
 Inside the app
-• 18 chapters and about 700 stories: Adam, Noah, Abraham, Moses, Jesus (peace be upon them), the life of the Prophet ﷺ, the Companions, scholars and the modern era
+• 18 chapters and more than 780 stories: Adam, Noah, Abraham, Moses, Jesus (peace be upon them), the life of the Prophet ﷺ, the Companions, scholars and the modern era
 • A page-turning book, or simple article-style reading
 • More than 1,900 Quran verses in Uthmani script, with recitation by famous reciters
 • Hadith cards with text, source and grading
@@ -24,3 +24,5 @@ Inside the app
 
 The content is in Arabic.
 Produced by Albushra Technology.
+
+New in 3.0: Prophets in the Quran (name counts computed from the mushaf), verse index, sources index, a glossary of about 100 terms, prophets' journeys on the map, a 150+ question knowledge challenge, and a reading dashboard.

@@ -110,7 +110,7 @@ main{outline:none;min-height:60vh}
 .av svg.i{width:22px;height:22px}
 .mini{display:flex;height:4px;border-radius:2px;overflow:hidden;max-width:160px;background:var(--surface-2)}
 .amt{flex:none;display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:var(--t-lg);line-height:1.15;font-variant-numeric:tabular-nums;min-width:46px}
-.amt small{font-size:11.5px;font-weight:400;color:var(--ink-3)}
+.amt small{font-size:12.5px;font-weight:400;color:var(--ink-3)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(3,1fr)}}
 @media (min-width:1000px){.tiles.four{grid-template-columns:repeat(4,1fr)}}

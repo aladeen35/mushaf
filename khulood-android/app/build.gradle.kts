@@ -28,8 +28,8 @@ android {
         applicationId = "app.albushra.khulood"
         minSdk = 24
         targetSdk = 36
-        versionCode = 20100
-        versionName = "2.1.0"
+        versionCode = 30000
+        versionName = "3.0.0"
     }
 
     signingConfigs {

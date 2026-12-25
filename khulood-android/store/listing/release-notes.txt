@@ -1,14 +1,14 @@
-<ar>
-الإصدار 2.1.0:
-• تصميم جديد بالكامل: واجهة كحلية بزجاج ضبابي وأوراق فاتحة مريحة للقراءة
-• صفحة رئيسية جديدة فيها بطاقة «تابع القراءة» وقائمة التبويبات
-• شجرة أنساب تُبرز نسب أي اسم تضغطه، وتسلسل زمني بخطوات واضحة
-• أطلس جديد بعلامات مضيئة وأسماء تظهر عند التكبير
-</ar>
+<ar-SA>
+الإصدار 3.0.0: إعادة بناء كاملة
+• 790 قصة (نحو 870 صفحة) بعد إضافة نحو 100 قصة جديدة في علوم الحديث والتابعين والعلماء والحضارة والعصر الحديث والأحاديث المشتهرة
+• أدوات جديدة: الأنبياء في القرآن، فهرس الآيات، بطاقات الأحاديث، فهرس المصادر، معجم المصطلحات، التسلسل الزمني، رحلات الأنبياء على الخريطة، تحدي المعرفة، لوحة القراءة
+• خطوط أوضح وأكبر وتصميم جديد بالكامل، وتباعد أسطر قابل للتعديل
+• تتبّع القصص المقروءة والأيام المتتالية، وتصدير المحفوظات واستيرادها
+</ar-SA>
 <en-US>
-Version 2.1.0:
-• A complete redesign: navy frosted-glass look with light, comfortable reading sheets
-• New home screen with a "continue reading" card and the chapter list
-• Family tree that highlights the lineage of any name you tap, and a clearer timeline
-• New map with glowing markers and names that appear as you zoom in
+Version 3.0.0: rebuilt from scratch
+• 790 stories (about 870 pages), with around 100 new stories
+• New tools: Prophets in the Quran, verse index, hadith cards, sources index, glossary, timeline, prophets' journeys map, knowledge challenge, reading dashboard
+• Sharper, larger type and a completely new design, with adjustable line spacing
+• Read tracking, streaks, and backup export/import of saved items
 </en-US>

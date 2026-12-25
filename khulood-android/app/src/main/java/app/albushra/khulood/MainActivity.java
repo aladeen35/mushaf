@@ -86,12 +86,15 @@ public class MainActivity extends ComponentActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (web.canGoBack()) {
-                    web.goBack();
-                } else {
-                    setEnabled(false);
+                // Let the page close an open sheet or step back first; leave the app from the home screen.
+                final OnBackPressedCallback self = this;
+                web.evaluateJavascript("(window.khuloodBack?window.khuloodBack():null)", (res) -> {
+                    if ("true".equals(res)) return;
+                    if ("null".equals(res) && web.canGoBack()) { web.goBack(); return; }
+                    self.setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
-                }
+                    self.setEnabled(true);
+                });
             }
         });
 

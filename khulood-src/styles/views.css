@@ -252,7 +252,7 @@ svg.focus .tedge:not(.lit){opacity:.15}
 .pcard .mention{font-variant-numeric:tabular-nums}
 .pcard .azm{position:absolute;top:10px;inset-inline-end:10px}
 .bars{display:grid;gap:7px}
-.bar-row{display:grid;grid-template-columns:76px 1fr 40px;gap:10px;align-items:center;font-size:var(--t-sm);text-decoration:none;color:var(--ink)}
+.bar-row{display:grid;grid-template-columns:76px 1fr 40px;gap:10px;align-items:center;min-height:36px;font-size:var(--t-sm);text-decoration:none;color:var(--ink)}
 .bar-row .track{height:12px;border-radius:6px;background:var(--surface-2);overflow:hidden}
 .bar-row .track i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--navy-500),var(--navy-700))}
 .bar-row .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:end}
