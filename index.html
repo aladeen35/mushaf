@@ -393,6 +393,62 @@
         direction: ltr;
       }
 
+      /* Google Play هو الزرّ الأساسيّ: أكبر، بإطارٍ ذهبيّ */
+      .btn-play.main {
+        min-height: 62px;
+        padding-inline: 26px 32px;
+        border: 2px solid var(--gold);
+        box-shadow: 0 10px 26px -10px rgb(0 0 0 / 55%);
+      }
+
+      .btn-play.main .play-text b {
+        font-size: 22px;
+      }
+
+      /* الـAPK المباشر اختياريّ: رابطٌ خفيف تحت الأزرار */
+      .btn-apk {
+        min-height: 40px;
+        padding: 8px 18px;
+        font-size: 15px;
+        color: rgb(242 239 228 / 86%);
+        background: transparent;
+        border-color: rgb(255 255 255 / 20%);
+      }
+
+      .cta-apk {
+        margin-top: 10px;
+      }
+
+      .play-note {
+        max-width: 520px;
+        margin: 12px auto 0;
+        font-size: 14px;
+        line-height: 1.8;
+        color: rgb(242 239 228 / 86%);
+      }
+
+      .play-note a {
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      .apk-alt {
+        margin-top: 26px;
+        padding: 14px 18px;
+        border: 1px solid var(--line, rgb(0 0 0 / 12%));
+        border-radius: 16px;
+      }
+
+      .apk-alt summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+
+      .apk-alt .btn-apk {
+        color: inherit;
+        border-color: currentColor;
+      }
+
       .btn-play.soon {
         cursor: default;
         opacity: 0.92;
@@ -692,13 +748,13 @@
           <span aria-hidden="true">❁</span>
         </p>
 
-        <p class="version-chip">النسخة ٢٫١٦٫٠</p>
+        <p class="version-chip">النسخة ٢٫١٧٫٠</p>
 
         <div class="chips">
           <!-- عدد التحديثات وتاريخ آخرها، يُملآن من سجلّ النسخ عند البناء -->
           <p class="updates">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
-            <a href="#changelog">٢٦ تحديثاً • آخرها ٢٧ ديسمبر ٢٠٢٦</a>
+            <a href="#changelog">٢٧ تحديثاً • آخرها ٣١ ديسمبر ٢٠٢٦</a>
           </p>
 
           <!-- عدد التنزيلات، يُجلب من خادم العدّاد إن نُشر -->
@@ -709,16 +765,19 @@
         </div>
 
         <div class="cta">
-          <a class="btn btn-primary" href="https://bushra-sync.aladeen35.workers.dev/dl?v=2.16.0" id="download" download="mushaf-2.16.0.apk">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-            تنزيل التطبيق ٢٫١٦٫٠
-          </a>
-          <span class="btn btn-play soon" aria-disabled="true" title="قريباً على Google Play"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.2 13.6 12l-9.1 8.8a1.4 1.4 0 0 1-.6-1.2V4.4c0-.5.2-.9.6-1.2Z" fill="#34d399"/><path d="m16.7 8.9-3.1 3.1-9.1-8.8c.4-.3 1-.3 1.5 0l10.7 5.7Z" fill="#60a5fa"/><path d="m16.7 15.1-10.7 5.7c-.5.3-1.1.3-1.5 0l9.1-8.8 3.1 3.1Z" fill="#f87171"/><path d="M20.3 10.8c.9.5.9 1.9 0 2.4l-3.6 1.9-3.1-3.1 3.1-3.1 3.6 1.9Z" fill="#fbbf24"/></svg><span class="play-text"><small>تجده على</small><b>Google Play</b></span><span class="soon-tag">قريباً</span></span>
+          <a class="btn btn-play main" href="https://play.google.com/apps/testing/sa.mushaf.albushra" rel="noopener" id="play"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.2 13.6 12l-9.1 8.8a1.4 1.4 0 0 1-.6-1.2V4.4c0-.5.2-.9.6-1.2Z" fill="#34d399"/><path d="m16.7 8.9-3.1 3.1-9.1-8.8c.4-.3 1-.3 1.5 0l10.7 5.7Z" fill="#60a5fa"/><path d="m16.7 15.1-10.7 5.7c-.5.3-1.1.3-1.5 0l9.1-8.8 3.1 3.1Z" fill="#f87171"/><path d="M20.3 10.8c.9.5.9 1.9 0 2.4l-3.6 1.9-3.1-3.1 3.1-3.1 3.6 1.9Z" fill="#fbbf24"/></svg><span class="play-text"><small>نزّله من</small><b>Google Play</b></span></a>
           <a class="btn btn-ghost" href="./app/">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h7v13H4z"/><path d="M13 5.5h7v13h-7z"/></svg>
             افتحه في المتصفّح
           </a>
         </div>
+        <p class="play-note">التطبيق في مرحلة التجربة على Google Play: <a href="https://groups.google.com/g/albushratc" rel="noopener">انضمّ إلى مجموعة المختبرين</a> أوّلاً، ثمّ اضغط «نزّله من Google Play» واختر «أصبح مختبِراً».</p>
+        <p class="cta cta-apk">
+          <a class="btn btn-apk" href="https://bushra-sync.aladeen35.workers.dev/dl?v=2.17.0" id="download" download="mushaf-2.17.0.apk">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+            أو نزّل ملف APK مباشرةً ٢٫١٧٫٠
+          </a>
+        </p>
 
         <p class="hero-note">أندرويد ٧ فأعلى • نحو ١٢ ميجابايت • بلا إعلانات ولا حسابات</p>
       </div>
@@ -844,12 +903,12 @@
     <section class="block install">
       <div class="wrap">
         <h2 class="title">التثبيت على أندرويد</h2>
-        <p class="sub">ثلاث خطوات، وليس فيه حساب ولا إعلان</p>
+        <p class="sub">من Google Play في ثلاث خطوات، بلا إعلانٍ ولا اشتراك</p>
 
         <ol class="steps">
-          <li>اضغط «تنزيل التطبيق» من متصفّح هاتفك.</li>
-          <li>افتح الملف بعد اكتمال تنزيله.</li>
-          <li>إن سألك أندرويد عن السماح بالتثبيت من هذا المصدر، فاسمح ثم أكمل.</li>
+          <li><a href="https://groups.google.com/g/albushratc" rel="noopener">انضمّ إلى مجموعة المختبرين</a> بحساب Google الذي في هاتفك.</li>
+          <li>افتح <a href="https://play.google.com/apps/testing/sa.mushaf.albushra" rel="noopener">رابط التجربة</a> واضغط «أصبح مختبِراً».</li>
+          <li>اضغط «التنزيل من Google Play» وثبّته — ويصلك كلّ تحديثٍ من المتجر تلقائياً.</li>
         </ol>
 
         <p class="note">
@@ -859,12 +918,23 @@
         </p>
 
         <p class="cta" style="margin-top: 26px">
-          <a class="btn btn-primary" href="https://bushra-sync.aladeen35.workers.dev/dl?v=2.16.0" download="mushaf-2.16.0.apk">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
-            تنزيل التطبيق ٢٫١٦٫٠
-          </a>
-          <span class="btn btn-play soon" aria-disabled="true" title="قريباً على Google Play"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.2 13.6 12l-9.1 8.8a1.4 1.4 0 0 1-.6-1.2V4.4c0-.5.2-.9.6-1.2Z" fill="#34d399"/><path d="m16.7 8.9-3.1 3.1-9.1-8.8c.4-.3 1-.3 1.5 0l10.7 5.7Z" fill="#60a5fa"/><path d="m16.7 15.1-10.7 5.7c-.5.3-1.1.3-1.5 0l9.1-8.8 3.1 3.1Z" fill="#f87171"/><path d="M20.3 10.8c.9.5.9 1.9 0 2.4l-3.6 1.9-3.1-3.1 3.1-3.1 3.6 1.9Z" fill="#fbbf24"/></svg><span class="play-text"><small>تجده على</small><b>Google Play</b></span><span class="soon-tag">قريباً</span></span>
+          <a class="btn btn-play main" href="https://play.google.com/apps/testing/sa.mushaf.albushra" rel="noopener" id="play"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.2 13.6 12l-9.1 8.8a1.4 1.4 0 0 1-.6-1.2V4.4c0-.5.2-.9.6-1.2Z" fill="#34d399"/><path d="m16.7 8.9-3.1 3.1-9.1-8.8c.4-.3 1-.3 1.5 0l10.7 5.7Z" fill="#60a5fa"/><path d="m16.7 15.1-10.7 5.7c-.5.3-1.1.3-1.5 0l9.1-8.8 3.1 3.1Z" fill="#f87171"/><path d="M20.3 10.8c.9.5.9 1.9 0 2.4l-3.6 1.9-3.1-3.1 3.1-3.1 3.6 1.9Z" fill="#fbbf24"/></svg><span class="play-text"><small>نزّله من</small><b>Google Play</b></span></a>
         </p>
+
+        <details class="apk-alt">
+          <summary>بلا Google Play؟ نزّل ملف APK مباشرةً (اختياري)</summary>
+          <ol class="steps">
+            <li>اضغط «تنزيل ملف APK» من متصفّح هاتفك.</li>
+            <li>افتح الملف بعد اكتمال تنزيله.</li>
+            <li>إن سألك أندرويد عن السماح بالتثبيت من هذا المصدر، فاسمح ثم أكمل.</li>
+          </ol>
+          <p class="cta">
+            <a class="btn btn-apk" href="https://bushra-sync.aladeen35.workers.dev/dl?v=2.17.0" download="mushaf-2.17.0.apk">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+              تنزيل ملف APK ٢٫١٧٫٠
+            </a>
+          </p>
+        </details>
       </div>
     </section>
 
@@ -875,9 +945,17 @@
 
         <ol class="changelog"><li class="release latest">
             <div class="release-head">
+              <span class="release-ver">٢٫١٧٫٠</span>
+              <time class="release-date" datetime="2026-12-31">٢٠٢٦‏/١٢‏/٣١</time>
+              <span class="release-tag">الأحدث</span>
+            </div>
+            <ul><li>بوصلة القبلة بثلاثة نماذج من «مغامرة النيل»: النوبة الذهبية، والفخار النيلي، وليل الصحراء — تختار شكلها تحت البوصلة، وتبقى البسيطة لمن يريدها</li><li>القرص يدور فيبقى شماله شمالاً، وعلامة القبلة عليه، والسهم ثابتٌ إلى أعلى هاتفك: إذا التقيا فأنت مستقبل القبلة</li><li>القمر صورةٌ لطوره الليلة من ثمانية أطوار، في الرئيسية ومراحل القمر والبوصلة</li><li>ميدالية الكعبة بجانب المسافة إليها، وأيقونة القمر في سطر موضعه</li></ul>
+          </li>
+          <li class="release">
+            <div class="release-head">
               <span class="release-ver">٢٫١٦٫٠</span>
               <time class="release-date" datetime="2026-12-27">٢٠٢٦‏/١٢‏/٢٧</time>
-              <span class="release-tag">الأحدث</span>
+              
             </div>
             <ul><li>ثلاثة قرّاء سودانيين جدد بتلاواتٍ مرتّلة كاملة: الشيخ محمد عثمان حاج علي، والشيخ أحمد محمد طاهر، والشيخ عبدالحليم حسين</li><li>مع تلاوتهم تُضاء الآية كلّها في وقتها لا الكلمة، بتوقيتاتٍ مضبوطة آيةً آية محفوظة في التطبيق</li><li>والشيخ نورين محمد صديق برواية الدوري عن أبي عمرو، للاستماع سورةً سورة</li><li>والقرّاء الأربعة في تطبيق الساعة أيضاً</li><li>حجم التنزيل الكامل لكلّ قارئ يظهر قبل تنزيل المصحف بصوته</li></ul>
           </li>
@@ -1098,7 +1176,7 @@
           <a href="about.html">عن المطور والمنظومة</a>
           <a href="privacy.html">سياسة الخصوصية</a>
         </nav>
-        <p class="ver">بشرى — النسخة ٢٫١٦٫٠</p>
+        <p class="ver">بشرى — النسخة ٢٫١٧٫٠</p>
       </div>
     </footer>
     <script>
